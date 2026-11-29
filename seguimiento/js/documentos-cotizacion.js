@@ -329,7 +329,10 @@ export function htmlCotizacion({ cotizacion, cliente = {} }) {
   // unitarios ya traen IVA: MONTO − DESCUENTO = valor con IVA, y el NETO + I.V.A. lo desglosan.
   const monto = cotizacion.totalGeneral || 0;
   const descuento = cotizacion.descuento || 0;
-  const neto = cotizacion.neto ?? Math.max(0, monto - descuento);
+  // Sin IVA el neto es la suma de los ítems menos el descuento (también para cotizaciones guardadas antes)
+  const neto = cotizacion.aplicaIva
+    ? (cotizacion.neto ?? Math.max(0, monto - descuento))
+    : Math.max(0, monto - descuento);
   // I.V.A. sigue mostrándose en blanco cuando la cotización no aplica IVA.
   const iva = cotizacion.aplicaIva ? formatearMoneda(cotizacion.ivaMonto) : '';
   const total = cotizacion.aplicaIva ? cotizacion.totalConIva : neto;

@@ -26,7 +26,7 @@ import {
 import { mejorarSelect } from './components/dropdown-linence.js';
 // El diseño de los documentos CT y DC vive en un solo archivo compartido
 // con el módulo Documentación (js/documentos-cotizacion.js).
-import { htmlCotizacion, htmlDescripcion, imprimirDocumentoPdf, imprimirDocumentosPdf, nombreArchivoDocumento, prepararDocumentosParaServidor } from './documentos-cotizacion.js?v=30';
+import { htmlCotizacion, htmlDescripcion, imprimirDocumentoPdf, imprimirDocumentosPdf, nombreArchivoDocumento, prepararDocumentosParaServidor } from './documentos-cotizacion.js?v=31';
 // PDF generado en el servidor para celulares (en computador se sigue imprimiendo igual).
 import { esCelular, descargarPdfServidor } from './pdf-servidor.js';
 
@@ -1561,21 +1561,22 @@ function recalcularCotizacion() {
 
   // El I.V.A. y el Total se calculan sobre el Neto (Monto ya descontado), no sobre el Monto.
   const aplicaIva = cotAplicaIva.checked;
-  // Los valores ya traen IVA: Monto − Descuento es el valor con IVA.
-  // Se saca el neto (÷1,19), el IVA es la diferencia y, sumados, dan el mismo valor.
-  // Sin IVA (caso excepcional, check desmarcado): el cliente paga solo el neto.
+  // Monto − Descuento es lo que paga el cliente.
+  // Con IVA (factura): los valores ya traen IVA, así que se saca el neto (÷1,19), el IVA es la
+  // diferencia y, sumados, dan el mismo valor.
+  // Sin IVA (caso excepcional, check desmarcado): el Neto es solo la suma de los ítems
+  // (menos el descuento), sin dividir por 1,19, y ese es el Total.
   const conIva = neto;
-  const netoMostrado = Math.round(conIva / 1.19);
+  const netoMostrado = aplicaIva ? Math.round(conIva / 1.19) : conIva;
   const ivaMonto = aplicaIva ? conIva - netoMostrado : 0;
   const total = netoMostrado + ivaMonto;
   cotNeto.textContent = formatearMoneda(netoMostrado);
-  // Sin IVA: el Monto que se ve es el mismo Neto (y el mismo Total). Solo cambia lo que se muestra;
-  // lo que se guarda (totalGeneral) sigue siendo la suma de las líneas.
-  cotTotalGeneral.textContent = formatearMoneda(aplicaIva ? monto : netoMostrado + descuento);
+  // El Monto siempre es la sumatoria de los ítems de arriba.
+  cotTotalGeneral.textContent = formatearMoneda(monto);
   if (cotIvaNota) {
     cotIvaNota.textContent = valoresCopiadosNetos
       ? 'Los valores unitarios ya incluyen IVA. Ojo: esta cotización tenía valores netos, revísalos.'
-      : (aplicaIva ? 'Los valores unitarios ya incluyen IVA.' : 'Sin IVA: el cliente paga solo el valor neto.');
+      : (aplicaIva ? 'Los valores unitarios ya incluyen IVA.' : 'Sin IVA: el cliente paga solo el neto, que es la suma de los ítems.');
   }
 
   filaIva.style.display = aplicaIva ? '' : 'none';
