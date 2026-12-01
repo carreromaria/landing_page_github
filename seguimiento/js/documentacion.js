@@ -127,11 +127,23 @@ function formatearFechaLarga(isoFecha) {
   return fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function fechaGarantiaHasta(isoFecha) {
+// Garantía comercial que elige María en el panel de datos (6, 12 o 18 meses; por defecto 6)
+const GARANTIA_TEXTOS = { 6: 'seis (6) meses', 12: 'doce (12) meses', 18: 'dieciocho (18) meses' };
+
+function mesesGarantia(valor) {
+  const m = Number(valor);
+  return GARANTIA_TEXTOS[m] ? m : 6;
+}
+
+function textoGarantia(valor) {
+  return GARANTIA_TEXTOS[mesesGarantia(valor)];
+}
+
+function fechaGarantiaHasta(isoFecha, meses = 6) {
   if (!isoFecha) return '____________________';
   const [anio, mes, dia] = isoFecha.split('-');
   const fecha = new Date(Number(anio), Number(mes) - 1, Number(dia));
-  fecha.setMonth(fecha.getMonth() + 6);
+  fecha.setMonth(fecha.getMonth() + mesesGarantia(meses));
   return fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
@@ -498,6 +510,7 @@ const CAMPOS_DATOS = {
   fechaContrato:    { id: 'ddFechaContrato',    etiqueta: 'fecha del contrato' },
   plazoDias:        { id: 'ddPlazoDias',        etiqueta: 'plazo de ejecución' },
   autorizaImagenes: { id: 'ddAutorizaImagenes', etiqueta: 'uso de imágenes' },
+  garantiaMeses:    { id: 'ddGarantiaMeses',    etiqueta: 'garantía comercial' },
   medioPago:        { id: 'ddMedioPago',        etiqueta: 'medio de pago' },
   banco:            { id: 'ddBanco',            etiqueta: 'banco' },
   fechaPago:        { id: 'ddFechaPago',        etiqueta: 'fecha del pago del abono' },
@@ -523,6 +536,8 @@ function datosPorDefecto(proyecto, vigente) {
     // El proyecto se crea cuando el cliente acepta (lead "Ganado"): esa es la fecha del contrato.
     fechaContrato: fechaDeTimestamp(proyecto.creadoEn) || fechaDeTimestamp(vigente?.creadoEn),
     plazoDias: 16,
+    // Garantía comercial en meses: la elige María (6, 12 o 18); parte en 6
+    garantiaMeses: 6,
     // Fin del plazo de entrega comprometido en la cotización.
     // Rango de instalación: parte del plazo de entrega que se fijó en la cotización del CRM.
     // "Hasta" es la fecha que usan los documentos (MU, CG, ER).
@@ -556,6 +571,7 @@ function poblarFormDatos(datos = {}) {
 }
 
 mejorarSelect('#ddAutorizaImagenes', { ancho: 'auto' });
+mejorarSelect('#ddGarantiaMeses', { ancho: 'auto' });
 
 /** Abre o cierra la sección completa (cabecera, botón "Cerrar sección" y guardado usan lo mismo). */
 function fijarPanelDatos(abrir) {
@@ -1044,7 +1060,7 @@ function generarContratoVenta(p) {
 
         <p><strong>DÉCIMA SEGUNDA:</strong> <u>ENTREGA DEL PROYECTO.</u> Finalizada la instalación, las partes suscribirán el Acta de Entrega y Recepción Conforme. Si existieren observaciones menores que no afecten el uso normal del mobiliario, estas quedarán registradas en el Acta con un plazo acordado para su corrección.</p>
 
-        <p><strong>DÉCIMA TERCERA:</strong> <u>GARANTÍA COMERCIAL.</u> LINENCE otorgará una Garantía Comercial de seis (6) meses, contados desde la fecha de recepción conforme del proyecto, de acuerdo con las condiciones establecidas en el Certificado de Garantía Comercial entregado al Cliente. Esta garantía es complementaria y no limita los derechos que la legislación chilena reconoce a los consumidores.</p>
+        <p><strong>DÉCIMA TERCERA:</strong> <u>GARANTÍA COMERCIAL.</u> LINENCE otorgará una Garantía Comercial de ${textoGarantia(cot.garantiaMeses)}, contados desde la fecha de recepción conforme del proyecto, de acuerdo con las condiciones establecidas en el Certificado de Garantía Comercial entregado al Cliente. Esta garantía es complementaria y no limita los derechos que la legislación chilena reconoce a los consumidores.</p>
 
         <p><strong>DÉCIMA CUARTA:</strong> <u>LIMITACIONES.</u> No constituirán incumplimiento contractual: variaciones naturales de color, veta o textura propias de los materiales; tolerancias normales de fabricación e instalación; y cambios producidos por condiciones ambientales o de iluminación.</p>
 
@@ -1206,7 +1222,7 @@ function generarCertificadoGarantia(p) {
 
         <p><strong>SEGUNDA: DEFINICIONES.</strong> <strong>Empresa:</strong> LINENCE SpA. <strong>Cliente:</strong> Persona natural o jurídica que contrata la fabricación e instalación del proyecto. <strong>Proyecto:</strong> Conjunto de muebles, accesorios y elementos fabricados e instalados por LINENCE conforme al contrato, presupuesto o cotización aceptada. <strong>Defecto de Fabricación:</strong> Falla originada durante el proceso de fabricación que afecte la funcionalidad, resistencia o terminación del mobiliario. <strong>Defecto de Instalación:</strong> Falla atribuible exclusivamente a la ejecución de la instalación realizada por personal autorizado de LINENCE SpA. <strong>Garantía Comercial:</strong> Compromiso voluntario asumido por LINENCE SpA para reparar o reemplazar los elementos cubiertos por este documento, en las condiciones aquí establecidas.</p>
 
-        <p><strong>TERCERA: VIGENCIA DE LA GARANTÍA.</strong> LINENCE SpA otorga una Garantía Comercial de seis (6) meses, contados desde la fecha de entrega e instalación conforme del proyecto. La garantía será válida únicamente respecto del cliente que figure en el contrato o documento tributario correspondiente y no será transferible a terceros, salvo autorización expresa y por escrito de LINENCE. La presente garantía es complementaria a los derechos que pudieren corresponder al consumidor conforme a la legislación chilena vigente y, en ningún caso, limita, restringe o sustituye aquellos derechos de carácter irrenunciable.</p>
+        <p><strong>TERCERA: VIGENCIA DE LA GARANTÍA.</strong> LINENCE SpA otorga una Garantía Comercial de ${textoGarantia(cot.garantiaMeses)}, contados desde la fecha de entrega e instalación conforme del proyecto. La garantía será válida únicamente respecto del cliente que figure en el contrato o documento tributario correspondiente y no será transferible a terceros, salvo autorización expresa y por escrito de LINENCE. La presente garantía es complementaria a los derechos que pudieren corresponder al consumidor conforme a la legislación chilena vigente y, en ningún caso, limita, restringe o sustituye aquellos derechos de carácter irrenunciable.</p>
 
         <p><strong>CUARTA: ALCANCE DE LA GARANTÍA.</strong> La garantía comprenderá exclusivamente defectos atribuibles a la fabricación o instalación ejecutadas por LINENCE SpA. Entre otros, se considerarán cubiertos: defectos estructurales derivados del proceso de fabricación; desprendimiento de cantos por falla de fabricación; defectos en uniones y ensambles estructurales; desajuste de puertas, cajones o frentes provocado por errores de instalación; fallas en bisagras, correderas, sistemas de apertura o cierre cuya causa sea imputable a la fabricación o instalación; corrección de nivelaciones y alineaciones originadas por una instalación deficiente; y defectos de terminación ocasionados durante el proceso productivo. Verificada la procedencia de la garantía, LINENCE SpA podrá, según corresponda: a) reparar el elemento afectado; b) reemplazar la pieza defectuosa; o c) aplicar la solución técnica que resulte más adecuada. La determinación de la solución corresponderá exclusivamente al criterio técnico de LINENCE SpA.</p>
 
@@ -1452,13 +1468,13 @@ function tablaDatosProyecto(p) {
       Dirección: ${formatearDireccionSimple(p.direccion)}<br>
       Cotización N°: ${numeroCotizacion}<br>
       Fecha de Entrega e Instalación: ${formatearFechaLarga(cot.fechaInstalacion)}<br>
-      Vigencia de la Garantía hasta: ${fechaGarantiaHasta(cot.fechaInstalacion)}
+      Vigencia de la Garantía hasta: ${fechaGarantiaHasta(cot.fechaInstalacion, cot.garantiaMeses)}
     </p>
   `;
 }
 
 // Exportadas por si más adelante se quieren usar helpers desde otro documento.
-export { formatearFechaLarga, fechaGarantiaHasta, formatearDireccionSimple, formatearCLP, codigoDocumento, tituloCase };
+export { formatearFechaLarga, fechaGarantiaHasta, textoGarantia, formatearDireccionSimple, formatearCLP, codigoDocumento, tituloCase };
 
 // ============================================================
 // Modal de vista previa / descarga / impresión
