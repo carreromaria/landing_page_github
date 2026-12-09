@@ -1,0 +1,14 @@
+/* LINENCE — Inventario (solo lo que no existe en linence-ui.css) */
+.inv-msg{min-height:22px;margin:8px 0;font-size:13px;color:#2f7d4f}
+.inv-msg.error{color:#b3392f}
+.inv-form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+.inv-in{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--gold-line);border-radius:8px;background:#fff;color:var(--ink);min-width:0;flex:1 1 110px}
+.inv-ancho{flex:3 1 220px}
+.inv-n{text-align:right;font-variant-numeric:tabular-nums}
+.inv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.inv-kpis div{background:#fff;border:1px solid var(--gold-line);border-radius:10px;padding:12px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.inv-kpis b{display:block;font-size:22px;font-weight:500;letter-spacing:0;text-transform:none;margin-top:2px}
+.inv-chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;border:1px solid currentColor}
+.inv-ok{color:#2f7d4f}.inv-bad{color:#b3392f}
+.inv-anulada{opacity:.45;text-decoration:line-through}
+.inv-h2{font-weight:400;font-size:18px;margin:22px 0 8px}

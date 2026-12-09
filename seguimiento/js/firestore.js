@@ -1529,3 +1529,63 @@ export async function listarDespiecesAsignados(correo) {
   const snap = await getDocs(query(collection(db, "despieces"), where("asignadoA", "==", correo)));
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 }
+
+// ============================================================
+// INVENTARIO (productosInv · bodegasInv · guiasAjusteInv)
+// ============================================================
+// El stock NO se guarda: se calcula sumando las guías vigentes
+// (cada guía lleva sus líneas en un arreglo). Es simple y no se
+// desincroniza; si el volumen crece se agrega una colección "stock".
+// Reglas sugeridas (firestore.rules), solo staff autenticado:
+//   match /productosInv/{id}    { allow read, write: if esStaff(); }
+//   match /bodegasInv/{id}      { allow read, write: if esStaff(); }
+//   match /guiasAjusteInv/{id}  { allow read, create: if esStaff();
+//                                 allow update: if esStaff(); allow delete: if false; }
+
+export async function listarProductosInv() {
+  const snap = await getDocs(collection(db, "productosInv"));
+  return snap.docs.map(d => ({ cod: d.id, ...d.data() })).sort((a, b) => a.cod.localeCompare(b.cod));
+}
+
+export async function guardarProductoInv(cod, datos, uid) {
+  await setDoc(doc(db, "productosInv", cod), limpiarUndefined({
+    ...datos, activo: datos.activo !== false, actualizadoPor: uid, actualizadoEn: serverTimestamp()
+  }), { merge: true });
+}
+
+/** Devuelve las bodegas; si no hay ninguna crea "Bodega central" y "Taller". */
+export async function listarBodegasInv() {
+  let snap = await getDocs(collection(db, "bodegasInv"));
+  if (snap.empty) {
+    const batch = writeBatch(db);
+    ["Bodega central", "Taller"].forEach(n => batch.set(doc(db, "bodegasInv", n), { nombre: n, activa: true }));
+    await batch.commit();
+    snap = await getDocs(collection(db, "bodegasInv"));
+  }
+  return snap.docs.map(d => d.data()).filter(b => b.activa !== false).map(b => b.nombre);
+}
+
+export async function listarGuiasAjusteInv() {
+  const snap = await getDocs(query(collection(db, "guiasAjusteInv"), orderBy("folio", "asc")));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+/** Crea la guía con folio correlativo (transacción: nunca se repite). */
+export async function crearGuiaAjusteInv(datos, uid) {
+  const refContador = doc(db, "contadores", "guiasAjusteInv");
+  return runTransaction(db, async (t) => {
+    const s = await t.get(refContador);
+    const folio = (s.exists() ? s.data().ultimo : 0) + 1;
+    t.set(refContador, { ultimo: folio });
+    t.set(doc(db, "guiasAjusteInv", String(folio)), limpiarUndefined({
+      ...datos, folio, anulada: false, creadoPor: uid, creadoEn: serverTimestamp()
+    }));
+    return folio;
+  });
+}
+
+export async function anularGuiaAjusteInv(folio, anulada, uid) {
+  await updateDoc(doc(db, "guiasAjusteInv", String(folio)), {
+    anulada: !!anulada, anuladaPor: anulada ? uid : deleteField(), actualizadoEn: serverTimestamp()
+  });
+}
