@@ -12,3 +12,7 @@
 .inv-ok{color:#2f7d4f}.inv-bad{color:#b3392f}
 .inv-anulada{opacity:.45;text-decoration:line-through}
 .inv-h2{font-weight:400;font-size:18px;margin:22px 0 8px}
+.inv-paso{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;margin:8px 0;background:#fff;border:1px solid var(--gold-line);border-radius:10px}
+.inv-paso b{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.inv-paso button,.inv-paso input{margin-left:auto}
+.inv-aviso{color:#9a6b00}

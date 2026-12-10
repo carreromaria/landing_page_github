@@ -6,7 +6,7 @@
 // Pestañas en el hash de la URL: #productos #existencias #tarjeta #ajuste.
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv } from './firestore.js';
+import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv, importarProductosInv } from './firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -139,8 +139,102 @@ $('gBody').onclick = async (e) => {
 };
 ['pQ', 'eBod', 'eFil', 'tProd'].forEach(i => $(i).addEventListener('input', () => { rProductos(); rExistencias(); rTarjeta(); }));
 
+// ---------- Excel: exportar e importar (SheetJS se carga solo al usarlo) ----------
+const UMS = ['UN', 'ML', 'PAR', 'M2', 'KG', 'LT'];
+const MAX_FILAS = 10000;
+let filasImp = [];
+
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((ok, err) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = () => ok(window.XLSX); s.onerror = () => err(new Error('No se pudo cargar la librería Excel'));
+    document.head.appendChild(s);
+  });
+}
+/** Acepta 1234,5 · 1.234,5 · $28.900 · 28900 y celdas numéricas. Vacío = 0; inválido = NaN. */
+function aNumero(v) {
+  if (typeof v === 'number') return v;
+  let t = String(v ?? '').replace(/[$\s]/g, '');
+  if (t === '') return 0;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
+}
+$('pExport').onclick = async () => {
+  try {
+    const X = await cargarXLSX();
+    const filas = [['Código', 'Descripción', 'UM', 'Mínimo', 'Costo neto', 'Stock total'], ...P.map(p => [p.cod, p.desc, p.um, p.min || 0, p.costo || 0, stock(p.cod)])];
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(filas), 'Productos');
+    X.writeFile(wb, 'inventario-linence.xlsx');
+  } catch (e) { console.error(e); msg('No se pudo exportar', true); }
+};
+$('iPlantilla').onclick = async () => {
+  try {
+    const X = await cargarXLSX();
+    const filas = [['Código', 'Descripción', 'UM', 'Mínimo', 'Costo neto', 'Cantidad inicial', 'Bodega'],
+      ['PLC-18N', 'Placa melamina negra 18 mm', 'UN', 10, 31500, 20, BOD[0] || 'Bodega central'],
+      ['CNT-NG', 'Canto PVC negro 22 mm', 'ML', 200, 130, 0, '']];
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(filas), 'Plantilla');
+    X.writeFile(wb, 'plantilla-inventario-linence.xlsx');
+  } catch (e) { console.error(e); msg('No se pudo generar la plantilla', true); }
+};
+function validarFila(r, n, vistos) {
+  const cod = String(r[0] ?? '').trim().toUpperCase(), desc = String(r[1] ?? '').trim();
+  const um = String(r[2] ?? '').trim().toUpperCase() || 'UN';
+  const min = aNumero(r[3]), costo = aNumero(r[4]), cant = aNumero(r[5]);
+  const bodTxt = String(r[6] ?? '').trim();
+  const bodega = BOD.find(b => b.toLowerCase() === bodTxt.toLowerCase()) || '';
+  const errores = [];
+  if (!cod) errores.push('Falta código'); else if (/[\/\s]/.test(cod)) errores.push('Código con espacios o “/”');
+  else if (vistos.has(cod)) errores.push('Código repetido en el archivo');
+  if (!desc) errores.push('Falta descripción');
+  if (!UMS.includes(um)) errores.push('UM inválida');
+  if ([min, costo, cant].some(x => Number.isNaN(x) || x < 0)) errores.push('Número inválido');
+  if (cant > 0 && !bodega) errores.push('Bodega inválida para la cantidad inicial');
+  if (cod) vistos.add(cod);
+  return { n, cod, desc, um, min, costo, cant, bodega, errores, existe: !!prod(cod) };
+}
+function rImportar() {
+  const ok = filasImp.filter(f => !f.errores.length);
+  $('iBody').innerHTML = filasImp.slice(0, 500).map(f => `<tr><td>${f.n}</td><td>${esc(f.cod)}</td><td>${esc(f.desc)}</td><td>${esc(f.um)}</td><td class="inv-n">${f.min}</td><td class="inv-n">${f.costo}</td><td class="inv-n">${f.cant || ''}</td><td>${esc(f.bodega)}</td><td>${f.errores.length ? `<span class="inv-chip inv-bad">${esc(f.errores.join(' · '))}</span>` : f.existe ? '<span class="inv-chip inv-aviso">Se actualiza</span>' : '<span class="inv-chip inv-ok">Nuevo</span>'}</td></tr>`).join('') || '<tr><td colspan="9">Sin archivo cargado</td></tr>';
+  $('iResumen').textContent = filasImp.length ? `${ok.length} filas válidas de ${filasImp.length}${filasImp.length > 500 ? ' (vista previa de las primeras 500)' : ''}. Las filas con error no se guardan.` : '';
+  $('iGuardar').disabled = !ok.length;
+}
+$('iArchivo').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const X = await cargarXLSX();
+    const wb = X.read(await f.arrayBuffer(), { type: 'array' });
+    let filas = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', blankrows: false });
+    const cab = String(filas[0]?.[0] ?? '').toLowerCase();
+    const inicio = /c[oó]digo/.test(cab) ? 1 : 0;
+    filas = filas.slice(inicio);
+    if (filas.length > MAX_FILAS) return msg(`El archivo tiene ${filas.length} filas; el máximo es ${MAX_FILAS}`, true);
+    const vistos = new Set();
+    filasImp = filas.map((r, i) => validarFila(r, i + 1 + inicio, vistos));
+    msg(''); rImportar();
+  } catch (er) { console.error(er); msg('No se pudo leer el archivo', true); }
+};
+$('iGuardar').onclick = async () => {
+  const ok = filasImp.filter(f => !f.errores.length); if (!ok.length) return;
+  $('iGuardar').disabled = true;
+  try {
+    await importarProductosInv(ok, STAFF.uid);
+    const lineas = ok.filter(f => f.cant > 0).map(f => ({ tipo: 'Entrada', cod: f.cod, cant: f.cant, costo: f.costo, dest: f.bodega }));
+    let folio = '';
+    if (lineas.length) {
+      const d = new Date(), fecha = [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).concat(d.getFullYear()).join('-');
+      folio = await crearGuiaAjusteInv({ fecha, desc: 'Inventario inicial (importación Excel)', proyecto: '', lineas }, STAFF.uid);
+    }
+    filasImp = []; $('iArchivo').value = ''; await recargar(); rImportar();
+    msg(`${ok.length} productos guardados${folio ? ` · guía ${folio} con ${lineas.length} entradas` : ''}`);
+  } catch (e) { console.error(e); msg('No se pudo guardar la importación (¿reglas de Firestore?)', true); $('iGuardar').disabled = false; }
+};
+
 // ---------- Pestañas (mismo patrón que maestro.js) ----------
-const ORDEN = ['productos', 'existencias', 'tarjeta', 'ajuste'];
+const ORDEN = ['productos', 'existencias', 'tarjeta', 'ajuste', 'importar'];
 const cap = (n) => n.charAt(0).toUpperCase() + n.slice(1);
 const desdeHash = () => { const h = location.hash.slice(1); return ORDEN.includes(h) ? h : 'productos'; };
 function mostrar(nombre) {

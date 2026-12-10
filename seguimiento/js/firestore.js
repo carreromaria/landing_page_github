@@ -1589,3 +1589,15 @@ export async function anularGuiaAjusteInv(folio, anulada, uid) {
     anulada: !!anulada, anuladaPor: anulada ? uid : deleteField(), actualizadoEn: serverTimestamp()
   });
 }
+
+/** Carga masiva de productos (importación Excel). Lotes de 400 por límite de Firestore. */
+export async function importarProductosInv(lista, uid) {
+  for (let i = 0; i < lista.length; i += 400) {
+    const batch = writeBatch(db);
+    lista.slice(i, i + 400).forEach(p => batch.set(doc(db, "productosInv", p.cod), limpiarUndefined({
+      desc: p.desc, um: p.um, min: p.min, costo: p.costo, activo: true,
+      actualizadoPor: uid, actualizadoEn: serverTimestamp()
+    }), { merge: true }));
+    await batch.commit();
+  }
+}
