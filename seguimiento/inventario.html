@@ -56,6 +56,7 @@
         <a href="#existencias" id="tabExistencias" class="maestro-tab" role="tab" aria-selected="false" tabindex="-1">📦 Existencias</a>
         <a href="#tarjeta" id="tabTarjeta" class="maestro-tab" role="tab" aria-selected="false" tabindex="-1">🧾 Tarjeta</a>
         <a href="#ajuste" id="tabAjuste" class="maestro-tab" role="tab" aria-selected="false" tabindex="-1">✍️ Guía de ajuste</a>
+        <a href="#proyecto" id="tabProyecto" class="maestro-tab" role="tab" aria-selected="false" tabindex="-1">🏗️ Por proyecto</a>
         <a href="#importar" id="tabImportar" class="maestro-tab" role="tab" aria-selected="false" tabindex="-1">📥 Importar</a>
       </div>
     </div>
@@ -94,7 +95,7 @@
     <section id="panelAjuste" class="maestro-panel" role="tabpanel" hidden>
       <div class="inv-form">
         <input id="gDesc" class="inv-in inv-ancho" placeholder="Descripción (compra, salida a proyecto, traspaso…)">
-        <input id="gProy" class="inv-in" placeholder="Proyecto (LIN-00001)">
+        <input id="gProy" class="inv-in" placeholder="Proyecto (LIN-00001). En entradas = devolución">
       </div>
       <div class="inv-form">
         <select id="lTipo" class="inv-in"><option>Entrada</option><option>Salida</option><option>Traspaso</option></select>
@@ -110,6 +111,12 @@
       <h2 class="inv-h2">Listado de guías</h2>
       <div class="cat-tabla-wrapper"><table class="cat-tabla"><thead><tr><th>Folio</th><th>Fecha</th><th>Descripción</th><th>Proyecto</th><th class="inv-n">Líneas</th><th>Estado</th><th></th></tr></thead><tbody id="gBody"></tbody></table></div>
     </section>
+    <section id="panelProyecto" class="maestro-panel" role="tabpanel" hidden>
+      <div class="cat-filtros"><select id="xProy" class="cat-filtro-select" aria-label="Proyecto"></select></div>
+      <p id="xResumen" class="inv-msg"></p>
+      <div class="cat-tabla-wrapper"><table class="cat-tabla"><thead><tr><th>Código</th><th>Descripción</th><th>UM</th><th class="inv-n">Cantidad neta</th><th class="inv-n">Valor (PMP)</th></tr></thead><tbody id="xBody"></tbody></table></div>
+    </section>
+
     <section id="panelImportar" class="maestro-panel" role="tabpanel" hidden>
       <div class="inv-paso"><b>Paso 1</b> Descarga la plantilla y complétala sin cambiar el formato (máx. 10.000 filas).
         <button id="iPlantilla" class="btn-secundario">Descargar plantilla Excel</button></div>

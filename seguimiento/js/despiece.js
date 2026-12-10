@@ -343,6 +343,7 @@ function enlaces() {
   if (D.codigo) a.push(`<a href="dashboard.html?codigo=${encodeURIComponent(D.codigo)}">Proyecto</a>`);
   if (D.leadOrigenId) a.push(`<a href="crm.html?lead=${encodeURIComponent(D.leadOrigenId)}">Lead</a>`);
   if (D.codigo) a.push(`<a href="documentacion.html?codigo=${encodeURIComponent(D.codigo)}">Documentación</a>`);
+  if (D.codigo) a.push(`<a href="inventario.html?proyecto=${encodeURIComponent(D.codigo)}#proyecto">Material</a>`);
   $('dpEnlaces').innerHTML = MODO_TALLER ? '' : a.join('');
   $('btnWsp').href = 'https://wa.me/?text=' + encodeURIComponent(`Despiece ${D.nombre || ''} ${D.codigo || ''}: ${location.href}`);
 }

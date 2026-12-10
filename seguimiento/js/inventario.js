@@ -6,7 +6,7 @@
 // Pestañas en el hash de la URL: #productos #existencias #tarjeta #ajuste.
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv, importarProductosInv } from './firestore.js';
+import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv, importarProductosInv, obtenerProyecto } from './firestore.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,7 +81,37 @@ function opciones() {
   $('lOrig').innerHTML = b; $('lDest').innerHTML = b; if (BOD.length > 1) $('lDest').selectedIndex = 1;
   $('eBod').innerHTML = '<option value="">Todas las bodegas</option>' + b;
 }
-function todo() { rProductos(); rExistencias(); rTarjeta(); rAjuste(); }
+/** Material neto por proyecto: salidas con proyecto menos entradas (devoluciones) con proyecto, valorizado a PMP. */
+function consumoProyecto(codProy) {
+  const filas = [];
+  P.forEach(p => {
+    let cant = 0, valor = 0;
+    kardex(p.cod).forEach(({ g, l, e, s, c, pmp }) => {
+      if ((g.proyecto || '') !== codProy) return;
+      if (l.tipo === 'Salida') { cant += s; valor += s * pmp; }
+      else if (l.tipo === 'Entrada') { cant -= e; valor -= e * c; }
+    });
+    if (cant !== 0) filas.push({ p, cant, valor });
+  });
+  return filas;
+}
+async function rProyecto() {
+  const sel = $('xProy'), cod = sel.value;
+  const filas = cod ? consumoProyecto(cod) : [];
+  $('xBody').innerHTML = filas.map(({ p, cant, valor }) => `<tr><td>${esc(p.cod)}</td><td>${esc(p.desc)}</td><td>${esc(p.um)}</td><td class="inv-n">${cant}</td><td class="inv-n">$${fmt(valor)}</td></tr>`).join('') || `<tr><td colspan="5">${cod ? 'Sin material retirado para este proyecto' : 'Aún no hay guías con proyecto'}</td></tr>`;
+  if (!cod) { $('xResumen').textContent = ''; return; }
+  let cliente = '';
+  try { cliente = (await obtenerProyecto(cod))?.cliente || ''; } catch (e) { console.error(e); }
+  if (sel.value !== cod) return;
+  $('xResumen').textContent = `${cod}${cliente ? ' · ' + cliente : ''} — material total: $${fmt(filas.reduce((t, f) => t + f.valor, 0))}`;
+}
+function opcionesProyecto(preferido) {
+  const cods = [...new Set([...activas().map(g => g.proyecto).filter(Boolean), preferido].filter(Boolean))].sort();
+  const actual = preferido || $('xProy').value;
+  $('xProy').innerHTML = cods.map(c => `<option>${esc(c)}</option>`).join('');
+  if (cods.includes(actual)) $('xProy').value = actual;
+}
+function todo() { rProductos(); rExistencias(); rTarjeta(); rAjuste(); opcionesProyecto(); rProyecto(); }
 async function recargar() {
   [P, BOD, G] = await Promise.all([listarProductosInv(), listarBodegasInv(), listarGuiasAjusteInv()]);
   opciones(); todo();
@@ -118,12 +148,17 @@ $('dBody').onclick = (e) => { const i = e.target.dataset.q; if (i != null) { dra
 $('gClear').onclick = () => { draft = []; rAjuste(); };
 $('gSave').onclick = async () => {
   if (!draft.length) return msg('Inserta al menos una línea', true);
+  const proy = $('gProy').value.trim().toUpperCase();
+  if (proy) {
+    try { if (!(await obtenerProyecto(proy))) return msg('El proyecto ' + proy + ' no existe', true); }
+    catch (e) { console.error(e); return msg('No se pudo verificar el proyecto', true); }
+  }
   const prueba = { lineas: draft };
   const mal = stockNegativo([...activas(), prueba]);
   if (mal) return msg('Dejaría stock negativo: ' + mal, true);
   const d = new Date(), fecha = [d.getDate(), d.getMonth() + 1].map(n => String(n).padStart(2, '0')).concat(d.getFullYear()).join('-');
   try {
-    const folio = await crearGuiaAjusteInv({ fecha, desc: $('gDesc').value.trim() || 'Guía de ajuste', proyecto: $('gProy').value.trim().toUpperCase(), lineas: draft }, STAFF.uid);
+    const folio = await crearGuiaAjusteInv({ fecha, desc: $('gDesc').value.trim() || 'Guía de ajuste', proyecto: proy, lineas: draft }, STAFF.uid);
     draft = []; $('gDesc').value = ''; $('gProy').value = '';
     await recargar(); msg('Guía ' + folio + ' guardada');
   } catch (e) { console.error(e); msg('No se pudo guardar la guía', true); }
@@ -137,6 +172,7 @@ $('gBody').onclick = async (e) => {
   try { await anularGuiaAjusteInv(g.folio, nueva, STAFF.uid); await recargar(); msg('Guía ' + g.folio + (nueva ? ' anulada' : ' restaurada')); }
   catch (er) { console.error(er); msg('No se pudo actualizar la guía', true); }
 };
+$('xProy').addEventListener('input', rProyecto);
 ['pQ', 'eBod', 'eFil', 'tProd'].forEach(i => $(i).addEventListener('input', () => { rProductos(); rExistencias(); rTarjeta(); }));
 
 // ---------- Excel: exportar e importar (SheetJS se carga solo al usarlo) ----------
@@ -234,7 +270,7 @@ $('iGuardar').onclick = async () => {
 };
 
 // ---------- Pestañas (mismo patrón que maestro.js) ----------
-const ORDEN = ['productos', 'existencias', 'tarjeta', 'ajuste', 'importar'];
+const ORDEN = ['productos', 'existencias', 'tarjeta', 'ajuste', 'proyecto', 'importar'];
 const cap = (n) => n.charAt(0).toUpperCase() + n.slice(1);
 const desdeHash = () => { const h = location.hash.slice(1); return ORDEN.includes(h) ? h : 'productos'; };
 function mostrar(nombre) {
@@ -251,6 +287,7 @@ document.querySelector('.maestro-tabs')?.addEventListener('keydown', (e) => {
   location.hash = s; $('tab' + cap(s)).focus();
 });
 mostrar(desdeHash());
+const PROY_URL = (new URLSearchParams(location.search).get('proyecto') || '').trim().toUpperCase();
 
 // ---------- Sesión y sidebar (mismo patrón que maestro.js) ----------
 const topbar = $('dashTopbarMobile');
@@ -261,7 +298,7 @@ observarSesionStaff(async (staff) => {
   STAFF = staff;
   $('dashCargando').style.display = 'none'; $('dashLayout').style.display = ''; ajustarTopbar();
   $('staffNombre').textContent = staff.nombre || '—'; $('staffRol').textContent = staff.rol || '—';
-  try { await recargar(); } catch (e) { console.error(e); msg('No se pudo cargar el inventario', true); }
+  try { await recargar(); if (PROY_URL) { opcionesProyecto(PROY_URL); $('gProy').value = PROY_URL; rProyecto(); } } catch (e) { console.error(e); msg('No se pudo cargar el inventario', true); }
 });
 $('btnCerrarSesion')?.addEventListener('click', async () => { await cerrarSesion(); location.href = 'login.html'; });
 const side = $('dashSidebar'), ov = $('sidebarOverlay');
