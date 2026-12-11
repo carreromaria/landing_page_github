@@ -111,6 +111,17 @@
   /* Tono oscuro y apagado: las tarjetas cerradas no compiten con las activas */
   background:#1d1b1c;
 }
+/* Ganado: verde oscuro · Perdido: rojo oscuro (tonos bajos, no resaltan) */
+.crm-card.es-ganado{background:#14261b; border-color:rgba(76,140,98,0.28);}
+.crm-card.es-perdido{background:#2a1517; border-color:rgba(170,70,70,0.28);}
+.crm-card.es-ganado .crm-card-nombre{color:rgba(214,240,222,0.78);}
+.crm-card.es-perdido .crm-card-nombre{color:rgba(246,220,220,0.78);}
+.crm-card.es-ganado:hover,
+.crm-card.es-ganado:focus-visible{border-color:rgba(76,140,98,0.6);}
+.crm-card.es-perdido:hover,
+.crm-card.es-perdido:focus-visible{border-color:rgba(170,70,70,0.6);}
+.crm-card.es-ganado.es-fijada{border-color:var(--gold-line);}
+.crm-card.es-perdido.es-fijada{border-color:var(--gold-line);}
 .crm-card.es-ganado .crm-card-nombre,
 .crm-card.es-perdido .crm-card-nombre{color:rgba(250,247,242,0.62);}
 .crm-card.es-ganado .crm-card-meta,
