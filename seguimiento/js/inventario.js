@@ -6,6 +6,7 @@
 // Pestañas en el hash de la URL: #productos #existencias #tarjeta #ajuste.
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
+import { FAMILIAS, VARIANTES, armarCodigo, validarCodigo } from './inventario-codigos.js';
 import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv, importarProductosInv, obtenerProyecto } from './firestore.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,8 +46,8 @@ function stockNegativo(lista) {
 
 // ---------- Render ----------
 function rProductos() {
-  const q = $('pQ').value.toLowerCase();
-  $('pBody').innerHTML = P.filter(p => (p.cod + ' ' + p.desc).toLowerCase().includes(q)).map(p =>
+  const q = $('pQ').value.toLowerCase(), fam = $('pFiltroFam').value;
+  $('pBody').innerHTML = P.filter(p => (!fam || p.cod.startsWith(fam)) && (p.cod + ' ' + p.desc).toLowerCase().includes(q)).map(p =>
     `<tr><td>${esc(p.cod)}</td><td>${esc(p.desc)}</td><td>${esc(p.um)}</td><td class="inv-n">$${fmt(p.costo || 0)}</td><td class="inv-n">$${fmt((p.costo || 0) * 1.19)}</td><td class="inv-n">${p.min || 0}</td><td class="inv-n">${stock(p.cod)}</td></tr>`
   ).join('') || '<tr><td colspan="7">Sin productos todavía</td></tr>';
 }
@@ -114,19 +115,39 @@ function opcionesProyecto(preferido) {
 function todo() { rProductos(); rExistencias(); rTarjeta(); rAjuste(); opcionesProyecto(); rProyecto(); }
 async function recargar() {
   [P, BOD, G] = await Promise.all([listarProductosInv(), listarBodegasInv(), listarGuiasAjusteInv()]);
-  opciones(); todo();
+  opciones(); todo(); prevCodigo();
 }
 
 // ---------- Acciones ----------
+function prevCodigo() {
+  const r = armarCodigo({ fam: $('pFam').value, sub: $('pSub').value, variante: $('pVar').value, nn: $('pNN').value }, P.map(p => p.cod));
+  $('pPrev').textContent = r.cod || '—'; $('pPrev').title = r.error || '';
+  return r;
+}
+function opcionesSub() {
+  const f = FAMILIAS[$('pFam').value];
+  $('pSub').innerHTML = Object.entries(f.subs).map(([k, n]) => `<option value="${k}">${esc(n)} (${k})</option>`).join('');
+  prevCodigo();
+}
+function iniciarCodigos() {
+  $('pFam').innerHTML = Object.entries(FAMILIAS).map(([k, f]) => `<option value="${k}">${esc(f.nombre)} (${k})</option>`).join('');
+  $('pFiltroFam').innerHTML = '<option value="">Todas las familias</option>' + Object.entries(FAMILIAS).map(([k, f]) => `<option value="${k}">${esc(f.nombre)}</option>`).join('');
+  $('pVarLista').innerHTML = Object.entries(VARIANTES).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+  opcionesSub();
+}
+$('pFam').onchange = opcionesSub;
+['pSub', 'pVar', 'pNN'].forEach(i => $(i).addEventListener('input', prevCodigo));
+$('pFiltroFam').addEventListener('input', rProductos);
 $('pAdd').onclick = async () => {
-  const cod = $('pCod').value.trim().toUpperCase(), desc = $('pDesc').value.trim();
-  if (!cod || !desc) return msg('Falta código o descripción', true);
-  if (/[\/\s]/.test(cod)) return msg('El código no puede llevar espacios ni "/"', true);
-  if (prod(cod)) return msg('Ese código ya existe', true);
+  const desc = $('pDesc').value.trim();
+  const r = prevCodigo();
+  if (r.error) return msg(r.error, true);
+  if (!desc) return msg('Falta la descripción', true);
+  if (validarCodigo(r.cod)) return msg(validarCodigo(r.cod), true);
   try {
-    await guardarProductoInv(cod, { desc, um: $('pUm').value, min: +$('pMin').value || 0, costo: +$('pCosto').value || 0 }, STAFF.uid);
-    ['pCod', 'pDesc', 'pMin', 'pCosto'].forEach(i => { $(i).value = ''; });
-    await recargar(); msg('Producto agregado');
+    await guardarProductoInv(r.cod, { desc, um: $('pUm').value, min: +$('pMin').value || 0, costo: +$('pCosto').value || 0 }, STAFF.uid);
+    ['pDesc', 'pMin', 'pCosto', 'pNN'].forEach(i => { $(i).value = ''; });
+    await recargar(); prevCodigo(); msg('Producto agregado: ' + r.cod);
   } catch (e) { console.error(e); msg('No se pudo guardar el producto', true); }
 };
 $('lProd').onchange = () => { $('lCosto').value = prod($('lProd').value)?.costo ?? ''; };
@@ -210,8 +231,8 @@ $('iPlantilla').onclick = async () => {
   try {
     const X = await cargarXLSX();
     const filas = [['Código', 'Descripción', 'UM', 'Mínimo', 'Costo neto', 'Cantidad inicial', 'Bodega'],
-      ['PLC-18N', 'Placa melamina negra 18 mm', 'UN', 10, 31500, 20, BOD[0] || 'Bodega central'],
-      ['CNT-NG', 'Canto PVC negro 22 mm', 'ML', 200, 130, 0, '']];
+      ['MAMLNEG18', 'Placa melamina negra 18 mm', 'UN', 10, 31500, 20, BOD[0] || 'Bodega central'],
+      ['MACPNEG22', 'Canto PVC negro 22 mm', 'ML', 200, 130, 0, '']];
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(filas), 'Plantilla');
     X.writeFile(wb, 'plantilla-inventario-linence.xlsx');
   } catch (e) { console.error(e); msg('No se pudo generar la plantilla', true); }
@@ -223,7 +244,7 @@ function validarFila(r, n, vistos) {
   const bodTxt = String(r[6] ?? '').trim();
   const bodega = BOD.find(b => b.toLowerCase() === bodTxt.toLowerCase()) || '';
   const errores = [];
-  if (!cod) errores.push('Falta código'); else if (/[\/\s]/.test(cod)) errores.push('Código con espacios o “/”');
+  if (!cod) errores.push('Falta código'); else if (validarCodigo(cod)) errores.push(validarCodigo(cod));
   else if (vistos.has(cod)) errores.push('Código repetido en el archivo');
   if (!desc) errores.push('Falta descripción');
   if (!UMS.includes(um)) errores.push('UM inválida');
@@ -286,6 +307,7 @@ document.querySelector('.maestro-tabs')?.addEventListener('keydown', (e) => {
   const i = ORDEN.indexOf(desdeHash()), s = ORDEN[(i + (e.key === 'ArrowRight' ? 1 : ORDEN.length - 1)) % ORDEN.length];
   location.hash = s; $('tab' + cap(s)).focus();
 });
+iniciarCodigos();
 mostrar(desdeHash());
 const PROY_URL = (new URLSearchParams(location.search).get('proyecto') || '').trim().toUpperCase();
 

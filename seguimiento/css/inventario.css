@@ -16,3 +16,4 @@
 .inv-paso b{color:var(--gold);letter-spacing:.12em;text-transform:uppercase;font-size:12px}
 .inv-paso button,.inv-paso input{margin-left:auto}
 .inv-aviso{color:#9a6b00}
+.inv-prev{font-weight:600;letter-spacing:.14em;color:var(--gold);min-width:110px;padding:0 6px}

@@ -65,11 +65,19 @@
     <section id="panelProductos" class="maestro-panel" role="tabpanel">
       <div class="cat-filtros">
         <input type="search" id="pQ" class="cat-filtro-buscar" placeholder="Buscar por código o nombre…" autocomplete="off">
+        <select id="pFiltroFam" class="cat-filtro-select" aria-label="Familia"></select>
         <button id="pExport" class="btn-secundario">Exportar a Excel</button>
       </div>
       <div class="inv-form">
-        <input id="pCod" class="inv-in" placeholder="Código (PLC-18N)">
-        <input id="pDesc" class="inv-in inv-ancho" placeholder="Descripción">
+        <select id="pFam" class="inv-in" aria-label="Familia"></select>
+        <select id="pSub" class="inv-in" aria-label="Subfamilia"></select>
+        <input id="pVar" class="inv-in" list="pVarLista" maxlength="3" placeholder="Variante (BLA, CSU…)" autocomplete="off">
+        <datalist id="pVarLista"></datalist>
+        <input id="pNN" class="inv-in" type="number" min="0" max="99" placeholder="Medida o vacío">
+        <output id="pPrev" class="inv-prev" aria-live="polite">—</output>
+      </div>
+      <div class="inv-form">
+        <input id="pDesc" class="inv-in inv-ancho" placeholder="Descripción (Producto + atributo + medida)">
         <select id="pUm" class="inv-in"><option>UN</option><option>ML</option><option>PAR</option><option>M2</option></select>
         <input id="pMin" class="inv-in" type="number" min="0" placeholder="Mínimo">
         <input id="pCosto" class="inv-in" type="number" min="0" placeholder="Costo neto">
