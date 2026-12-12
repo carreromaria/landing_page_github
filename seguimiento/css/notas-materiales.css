@@ -255,3 +255,19 @@
 .nm-pie-acciones { display: flex; gap: 20px; flex-wrap: wrap; }
 .nm-estado { font-size: 11.5px; color: rgba(20, 18, 19, 0.55); }
 .nm-vacio { margin-bottom: 4px; }
+
+/* ---------- Predeterminados (cargar / guardar como predeterminada) ---------- */
+.nm-pred {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 6px;
+  text-align: center;
+}
+.nm-pred-texto { font-size: 13.5px; color: rgba(20, 18, 19, 0.6); }
+.nm-pred-texto strong { color: #6b5a3a; font-weight: 600; }
+.nm-pred .btn-secundario { width: 100%; }
+@media (min-width: 901px) {
+  .nm-pred { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .nm-pred .btn-secundario { width: auto; }
+}

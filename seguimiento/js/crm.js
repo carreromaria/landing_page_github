@@ -14,13 +14,14 @@ import {
   actualizarProyecto, contarProyectosPorRut, listarServiciosActivos,
   obtenerCotizacionVigentePorLead, asignarCodigosLeadFaltantes, listarCotizacionesPorLead,
   listarOpcionesVigentesPorLead, elegirOpcionPrincipal, siguienteLetraOpcion,
-  escucharEventosAbiertos, fijarLead, guardarListasMaterialesLead, fechaISOaDateLocal
-} from './firestore.js?v=20261123b';
+  escucharEventosAbiertos, fijarLead, guardarListasMaterialesLead, fechaISOaDateLocal,
+  obtenerPlantillaMateriales, guardarPlantillaMateriales
+} from './firestore.js?v=20261212a';
 import { generarToken } from './utils.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { crearNotasMateriales } from './notas-materiales.js?v=5';
+import { crearNotasMateriales } from './notas-materiales.js?v=6';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 import { TIPOS_ACTIVIDAD, estaAbierto, hoyStr, formatoFechaCorta } from './agenda-motor.js';
 
@@ -619,6 +620,8 @@ activarNombreFijo({
 const notasMateriales = crearNotasMateriales({
   contenedor: document.getElementById('notasMaterialesContenedor'),
   guardar: guardarListasMaterialesLead,
+  obtenerPredeterminado: obtenerPlantillaMateriales,
+  guardarPredeterminado: guardarPlantillaMateriales,
   avisar: (mensaje, tipo) => mostrarToast(mensaje, tipo)
 });
 

@@ -18,6 +18,32 @@
 
 const PAUSA_GUARDADO_MS = 700;
 
+// Predeterminados de COCINA (unión de las listas de compras de cocinas anteriores).
+// Sin cantidades (cambian en cada cliente). "Tapa canto" va sin color: se agrega
+// el color que escoja cada cliente.
+const PLANTILLA_COCINA = [
+  {
+    titulo: 'COMPRAS IMPERIAL', tipo: 'compra',
+    items: [
+      'Pares de bisagras rectas', 'Pares de bisagras semi curvas', 'Pares de bisagras 165',
+      'Pares de corredera 40 cm c/s', 'Corredera 45 cm c/s', 'Corredera 50 cm c/s',
+      'Soporte de bandejas', 'Push open', 'Bombin 80 n',
+      'Tornillo 4x15', 'Tornillo 6x1', 'Tornillo 6x1 1/4', 'Tornillo 6x1 5/8', 'Tapa tornillo blanco',
+      'Tapa canto', 'Patas muebles',
+      'Basurero', 'Cubertero', 'Cubertero pvc', 'Especiero metálico',
+      'Adhesivo de montaje', 'Silicona blanca', 'Tarugos clavos 8/80'
+    ]
+  },
+  {
+    titulo: 'CHINOS 3 ESTRELLAS', tipo: 'compra',
+    items: ['Canaleta luz', 'Luz led cálida', 'Transformador']
+  }
+];
+
+function normalizarClave(texto) {
+  return String(texto ?? '').trim().toLocaleLowerCase('es-CL').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+}
+
 function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -50,9 +76,13 @@ function autoajustar(el) {
  * @param {HTMLElement} opciones.contenedor  Donde se dibuja la sección.
  * @param {(leadId:string, listas:Array)=>Promise<void>} opciones.guardar
  * @param {(mensaje:string, tipo?:string)=>void} [opciones.avisar]  Toast de error.
+ * @param {(codigo:string)=>Promise<{secciones:Array}|null>} [opciones.obtenerPredeterminado]
+ * @param {(codigo:string, secciones:Array)=>Promise<void>} [opciones.guardarPredeterminado]
  */
-export function crearNotasMateriales({ contenedor, guardar, avisar }) {
+export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPredeterminado, guardarPredeterminado }) {
   let leadId = null;
+  let tipoCodigo = 'GENERAL';
+  let tipoEtiqueta = '';
   let listas = [];
   let temporizador = null;
   let hayPendiente = false;
@@ -160,6 +190,11 @@ export function crearNotasMateriales({ contenedor, guardar, avisar }) {
           ? listas.map((n, i) => htmlNota(n, i, listas.length)).join('')
           : '<p class="crm-nota-vacia nm-vacio">Aún no hay secciones. Crea una compra por cada lugar donde se compra (Imperial, Chinos Centros, Placa Centro…) y una nota aparte para lo que haya que recordar de este cliente.</p>'}
       </div>
+      <div class="nm-pred">
+        <span class="nm-pred-texto">Predeterminados${tipoEtiqueta ? ` de <strong>${escapeHtml(tipoEtiqueta)}</strong>` : ''}:</span>
+        <button type="button" class="btn-secundario" data-accion="cargar-pred">Cargar predeterminados</button>
+        <button type="button" class="btn-secundario" data-accion="guardar-pred">Guardar esta selección como predeterminada</button>
+      </div>
       <div class="nm-pie">
         <span class="nm-pie-acciones">
           <a href="#" class="crm-cotizacion-nueva-opcion" data-accion="nueva-compra">+ Nueva compra</a>
@@ -189,6 +224,94 @@ export function crearNotasMateriales({ contenedor, guardar, avisar }) {
     const el = contenedor.querySelector(selector);
     if (el) el.focus();
     return el;
+  }
+
+  // ---------- Predeterminados ----------
+
+  /** Secciones predeterminadas del tipo: las guardadas por el usuario o, si no hay, las de fábrica (cocina). */
+  async function leerPredeterminados() {
+    let guardada = null;
+    try {
+      guardada = await obtenerPredeterminado?.(tipoCodigo);
+    } catch (err) {
+      console.error('No pudimos leer los predeterminados:', err);
+    }
+    if (guardada && Array.isArray(guardada.secciones) && guardada.secciones.length) return guardada.secciones;
+    return tipoCodigo === 'COC' ? PLANTILLA_COCINA : null;
+  }
+
+  /** Suma los predeterminados a las listas del cliente sin duplicar lo que ya está. */
+  async function cargarPredeterminados(boton) {
+    boton.disabled = true;
+    try {
+      const secciones = await leerPredeterminados();
+      if (!secciones) {
+        avisar?.('Aún no hay predeterminados guardados' + (tipoEtiqueta ? ` para ${tipoEtiqueta}` : '') + '. Arma tus listas y usa "Guardar esta selección como predeterminada".', 'info');
+        return;
+      }
+      const ahora = new Date().toISOString();
+      let agregados = 0;
+      secciones.forEach(sec => {
+        const tipo = sec.tipo === 'nota' ? 'nota' : 'compra';
+        const titulo = aTitulo(sec.titulo || '');
+        let nota = listas.find(n => n.tipo === tipo && normalizarClave(n.titulo) === normalizarClave(titulo));
+        if (!nota) {
+          nota = { id: nuevoId(), titulo, tipo, items: [], creadaEn: ahora, actualizadaEn: ahora };
+          listas.push(nota);
+        }
+        const existentes = new Set(nota.items.map(i => normalizarClave(i.texto)));
+        (sec.items || []).forEach(it => {
+          const texto = aFraseItem(String(it.texto ?? '').trim());
+          if (!texto || existentes.has(normalizarClave(texto))) return;
+          const item = { id: nuevoId(), texto, hecho: false };
+          if (tipo === 'compra') item.cantidad = '';
+          nota.items.push(item);
+          existentes.add(normalizarClave(texto));
+          agregados++;
+        });
+        if (agregados) nota.actualizadaEn = ahora;
+      });
+      if (!agregados) {
+        avisar?.('Ya tienes todos los ítems predeterminados en las listas.', 'info');
+        return;
+      }
+      programarGuardado();
+      dibujar();
+      avisar?.(`Cargué los predeterminados${tipoEtiqueta ? ` de ${tipoEtiqueta}` : ''} (${agregados} ítems). Agrega las cantidades y el color del tapa canto.`);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  /** Guarda las listas actuales (sin cantidades ni casillas marcadas) como predeterminadas del tipo. */
+  async function guardarComoPredeterminado(boton) {
+    const secciones = listas
+      .map(n => ({
+        titulo: aTitulo(n.titulo || '').trim(),
+        tipo: n.tipo === 'nota' ? 'nota' : 'compra',
+        items: n.items.filter(i => String(i.texto || '').trim()).map(i => ({ texto: aFraseItem(String(i.texto).trim()) }))
+      }))
+      .filter(sec => sec.titulo || sec.items.length);
+    if (!secciones.length) {
+      avisar?.('Arma primero las listas que quieres dejar como predeterminadas.', 'info');
+      return;
+    }
+    const etiqueta = tipoEtiqueta || 'este tipo de proyecto';
+    let yaHay = false;
+    try { yaHay = !!(await obtenerPredeterminado?.(tipoCodigo)); } catch (err) { console.error(err); }
+    if (yaHay && !window.confirm(`Esto reemplaza los predeterminados actuales de ${etiqueta}. ¿Continuar?`)) return;
+    boton.disabled = true;
+    try {
+      await guardarPredeterminado(tipoCodigo, secciones);
+      avisar?.(`Guardado: así se cargarán por defecto las listas de ${etiqueta}.`);
+    } catch (err) {
+      console.error('No pudimos guardar los predeterminados:', err);
+      avisar?.(err?.code === 'permission-denied'
+        ? 'Firebase no permitió guardar los predeterminados (permisos de la base de datos).'
+        : 'No se pudieron guardar los predeterminados. Intenta de nuevo.', 'error');
+    } finally {
+      boton.disabled = false;
+    }
   }
 
   // ---------- Acciones ----------
@@ -226,6 +349,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar }) {
       enfocar(`[data-nota-id="${nota.id}"] .nm-titulo`);
       return;
     }
+
+    if (accion === 'cargar-pred') { e.preventDefault(); cargarPredeterminados(boton); return; }
+    if (accion === 'guardar-pred') { e.preventDefault(); guardarComoPredeterminado(boton); return; }
 
     const notaEl = boton.closest('.nm-nota');
     const nota = buscarNota(boton);
@@ -419,6 +545,12 @@ export function crearNotasMateriales({ contenedor, guardar, avisar }) {
         return;
       }
       leadId = lead.id;
+      const nombreTipo = String(lead.tipoProyecto || '').trim();
+      tipoCodigo = String(lead.tipoProyectoCodigo || '').trim().toUpperCase()
+        || (/cocina/i.test(nombreTipo) ? 'COC' : 'GENERAL');
+      const primera = nombreTipo.split(/\s+/)[0] || '';
+      tipoEtiqueta = tipoCodigo === 'COC' ? 'Cocina'
+        : (primera ? primera.charAt(0).toLocaleUpperCase('es-CL') + primera.slice(1).toLocaleLowerCase('es-CL') : '');
       listas = JSON.parse(JSON.stringify(Array.isArray(lead.listasMateriales) ? lead.listasMateriales : []));
       // Las secciones antiguas eran todas 'nota': si el título dice "Compra(s)…",
       // se muestran como compra (con cantidad) para no tener que rehacerlas.

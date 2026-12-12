@@ -864,6 +864,32 @@ export async function actualizarSeleccionPlantillaDescripcion(id, seleccionIds) 
   await updateDoc(ref, { seleccionIds });
 }
 
+/**
+ * Predeterminados de "Notas y materiales" (listas de compras / notas) por tipo de proyecto.
+ * Viven en la misma colección del catálogo (categoría 'plantillasMateriales'), así no hace
+ * falta publicar reglas nuevas en Firebase. Un documento por tipo:
+ *   { categoria:'plantillasMateriales', nombre:<código del tipo, ej. 'COC'>,
+ *     secciones:[{ titulo, tipo:'compra'|'nota', items:[{ texto, cantidad? }] }] }
+ */
+export async function obtenerPlantillaMateriales(codigo) {
+  const q = query(collection(db, "catalogoDescripcion"), where("categoria", "==", "plantillasMateriales"));
+  const snap = await getDocs(q);
+  const d = snap.docs.find(x => x.data().nombre === codigo);
+  return d ? { id: d.id, ...d.data() } : null;
+}
+
+/** Guarda (reemplaza) los predeterminados de Notas y materiales de un tipo de proyecto. */
+export async function guardarPlantillaMateriales(codigo, secciones) {
+  const existente = await obtenerPlantillaMateriales(codigo);
+  if (existente) {
+    await updateDoc(doc(db, "catalogoDescripcion", existente.id), { secciones, actualizadoEn: serverTimestamp() });
+    return existente.id;
+  }
+  const ref = doc(collection(db, "catalogoDescripcion"));
+  await setDoc(ref, { categoria: "plantillasMateriales", nombre: codigo, secciones, activo: true, creadoEn: serverTimestamp() });
+  return ref.id;
+}
+
 /** Activa o desactiva una opción del catálogo (nunca se elimina de raíz). */
 export async function cambiarEstadoOpcionCatalogoDescripcion(id, activo) {
   const ref = doc(db, "catalogoDescripcion", id);
