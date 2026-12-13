@@ -11,7 +11,7 @@ import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
   collection, getDocs, query, orderBy, where,
   serverTimestamp, writeBatch, arrayUnion, arrayRemove, deleteField,
-  onSnapshot, runTransaction
+  onSnapshot, runTransaction, FieldPath
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 /**
@@ -888,6 +888,49 @@ export async function guardarPlantillaMateriales(codigo, secciones) {
   const ref = doc(collection(db, "catalogoDescripcion"));
   await setDoc(ref, { categoria: "plantillasMateriales", nombre: codigo, secciones, activo: true, creadoEn: serverTimestamp() });
   return ref.id;
+}
+
+/**
+ * Listas de compras compartidas por enlace (página pública compras.html).
+ * Colección 'listasCompartidas', un documento por lista; el id ES el código secreto del enlace:
+ *   { leadId, cliente, titulo, items:[{ id, texto, cantidad }], marcas:{ [itemId]: boolean }, activa }
+ * Quien tiene el enlace solo puede cambiar 'marcas' (ver reglas en seguimiento/firebase/).
+ */
+function generarCodigoLista() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Crea la lista compartida (o la refresca si ya existía). Devuelve el código del enlace. */
+export async function compartirListaCompras({ token, leadId, cliente, titulo, items, marcas }) {
+  const codigo = token || generarCodigoLista();
+  const ref = doc(db, "listasCompartidas", codigo);
+  const existente = token ? await getDoc(ref) : null;
+  if (existente && existente.exists()) {
+    await updateDoc(ref, { cliente, titulo, items, marcas, activa: true, actualizadoEn: serverTimestamp() });
+  } else {
+    await setDoc(ref, { leadId, cliente, titulo, items, marcas, activa: true, creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp() });
+  }
+  return codigo;
+}
+
+/** Refleja en la lista compartida una casilla marcada desde el CRM. */
+export async function marcarItemCompartido(codigo, itemId, hecho) {
+  await updateDoc(doc(db, "listasCompartidas", codigo), new FieldPath("marcas", itemId), !!hecho, "actualizadoEn", serverTimestamp());
+}
+
+/** Cierra el enlace: la página pública deja de permitir marcar. */
+export async function cerrarListaCompartida(codigo) {
+  await updateDoc(doc(db, "listasCompartidas", codigo), { activa: false, actualizadoEn: serverTimestamp() });
+}
+
+/** Escucha en vivo las listas compartidas de un lead (para traer las casillas marcadas desde el enlace). */
+export function escucharListasCompartidasLead(leadId, onData, onError) {
+  const q = query(collection(db, "listasCompartidas"), where("leadId", "==", leadId));
+  return onSnapshot(q,
+    snap => onData(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+    err => { if (onError) onError(err); });
 }
 
 /** Activa o desactiva una opción del catálogo (nunca se elimina de raíz). */

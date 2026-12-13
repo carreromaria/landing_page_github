@@ -274,7 +274,7 @@
 }
 
 /* ---------- Copiar lista (para pegar en WhatsApp) ---------- */
-.nm-copiar-fila { display: flex; justify-content: flex-end; margin-top: 10px; }
+.nm-copiar-fila { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 18px; margin-top: 10px; }
 .nm-copiar {
   padding: 6px 2px;
   font-family: 'Poppins', sans-serif;
@@ -286,3 +286,5 @@
   cursor: pointer;
 }
 .nm-copiar:active { opacity: 0.6; }
+
+.nm-copiar-cerrar { color: rgba(20, 18, 19, 0.5); font-weight: 500; }

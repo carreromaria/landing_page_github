@@ -78,12 +78,17 @@ function autoajustar(el) {
  * @param {(mensaje:string, tipo?:string)=>void} [opciones.avisar]  Toast de error.
  * @param {(codigo:string)=>Promise<{secciones:Array}|null>} [opciones.obtenerPredeterminado]
  * @param {(codigo:string, secciones:Array)=>Promise<void>} [opciones.guardarPredeterminado]
+ * @param {Function} [opciones.compartirLista]     Crea/actualiza el enlace con casillas de una compra.
+ * @param {Function} [opciones.marcarCompartido]   Refleja una casilla del CRM en el enlace.
+ * @param {Function} [opciones.cerrarCompartida]   Cierra el enlace.
+ * @param {Function} [opciones.escucharCompartidas] Escucha en vivo las casillas marcadas desde el enlace.
  */
-export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPredeterminado, guardarPredeterminado }) {
+export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPredeterminado, guardarPredeterminado, compartirLista, marcarCompartido, cerrarCompartida, escucharCompartidas }) {
   let leadId = null;
   let tipoCodigo = 'GENERAL';
   let tipoEtiqueta = '';
   let nombreCliente = '';
+  let cancelarEscucha = null;
   let listas = [];
   let temporizador = null;
   let hayPendiente = false;
@@ -179,7 +184,11 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
                    placeholder="+ Agregar ítem…" aria-label="Agregar ítem" autocomplete="off">
             <button type="button" class="btn-secundario nm-btn-agregar" data-accion="agregar-item">Agregar</button>
           </div>
-          ${esCompra ? '<div class="nm-copiar-fila"><button type="button" class="nm-copiar" data-accion="copiar-nota">Copiar esta lista</button></div>' : ''}
+          ${esCompra ? `<div class="nm-copiar-fila">
+            <button type="button" class="nm-copiar" data-accion="copiar-nota">Copiar esta lista</button>
+            ${compartirLista ? `<button type="button" class="nm-copiar" data-accion="compartir-nota">${nota.compartidaToken ? 'Reenviar enlace' : 'Compartir con casillas'}</button>` : ''}
+            ${compartirLista && nota.compartidaToken ? '<button type="button" class="nm-copiar nm-copiar-cerrar" data-accion="dejar-compartir">Dejar de compartir</button>' : ''}
+          </div>` : ''}
         </div>
       </div>`;
   }
@@ -227,6 +236,119 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     const el = contenedor.querySelector(selector);
     if (el) el.focus();
     return el;
+  }
+
+  // ---------- Compartir con casillas (enlace) ----------
+
+  function enlaceLista(token) {
+    const url = new URL('compras.html', window.location.href);
+    url.search = '?c=' + encodeURIComponent(token);
+    url.hash = '';
+    return url.href;
+  }
+
+  /** Aplica a las listas las casillas marcadas desde el enlace, sin redibujar todo (no corta lo que se está escribiendo). */
+  function aplicarCompartidas(docs, idLead) {
+    if (idLead !== leadId) return;
+    let cambio = false;
+    docs.forEach(d => {
+      if (!d.activa) return;
+      const nota = listas.find(n => n.compartidaToken === d.id);
+      if (!nota) return;
+      let cambioNota = false;
+      nota.items.forEach(item => {
+        const marca = d.marcas ? d.marcas[item.id] : undefined;
+        if (typeof marca !== 'boolean' || marca === !!item.hecho) return;
+        item.hecho = marca;
+        cambioNota = true;
+        const fila = contenedor.querySelector(`.nm-nota[data-nota-id="${CSS.escape(nota.id)}"] .nm-item[data-item-id="${CSS.escape(item.id)}"]`);
+        if (fila) {
+          fila.classList.toggle('nm-hecho', marca);
+          fila.querySelector('.nm-check')?.setAttribute('aria-checked', marca ? 'true' : 'false');
+        }
+      });
+      if (cambioNota) {
+        tocarNota(nota);
+        actualizarContador(contenedor.querySelector(`.nm-nota[data-nota-id="${CSS.escape(nota.id)}"]`), nota);
+        cambio = true;
+      }
+    });
+    if (cambio) programarGuardado();
+  }
+
+  function detenerEscucha() {
+    if (cancelarEscucha) { cancelarEscucha(); cancelarEscucha = null; }
+  }
+
+  function iniciarEscucha() {
+    detenerEscucha();
+    if (!escucharCompartidas || !leadId || !listas.some(n => n.compartidaToken)) return;
+    const idLead = leadId;
+    cancelarEscucha = escucharCompartidas(idLead, docs => aplicarCompartidas(docs, idLead), err => console.error('No pudimos escuchar las listas compartidas:', err));
+  }
+
+  async function compartirNota(nota, boton) {
+    const items = nota.items
+      .filter(i => String(i.texto || '').trim())
+      .map(i => ({ id: i.id, texto: String(i.texto).trim(), cantidad: String(i.cantidad || '').trim() }));
+    if (!items.length) {
+      avisar?.('Agrega ítems a la lista antes de compartirla.', 'info');
+      return;
+    }
+    const marcas = {};
+    items.forEach(i => { marcas[i.id] = !!nota.items.find(x => x.id === i.id)?.hecho; });
+    boton.disabled = true;
+    let enlace;
+    try {
+      const token = await compartirLista({
+        token: nota.compartidaToken || null, leadId, cliente: nombreCliente,
+        titulo: nota.titulo.trim() || 'COMPRAS', items, marcas
+      });
+      if (nota.compartidaToken !== token) {
+        nota.compartidaToken = token;
+        tocarNota(nota);
+        programarGuardado();
+        dibujar();
+        iniciarEscucha();
+      }
+      enlace = enlaceLista(token);
+    } catch (err) {
+      console.error('No pudimos compartir la lista:', err);
+      avisar?.(err?.code === 'permission-denied'
+        ? 'Firebase no permitió crear el enlace. Falta publicar las reglas de "listasCompartidas".'
+        : 'No se pudo crear el enlace. Intenta de nuevo.', 'error');
+      boton.disabled = false;
+      return;
+    }
+    boton.disabled = false;
+    const titulo = nota.titulo.trim() || 'Lista de compras';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: titulo, text: `Lista de compras · ${titulo}`, url: enlace });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // cerró el menú de compartir
+      }
+    }
+    const ok = await copiarTexto(enlace);
+    avisar?.(ok ? 'Enlace copiado. Pégalo en WhatsApp: quien compra podrá ir marcando.' : enlace, ok ? undefined : 'info');
+  }
+
+  async function dejarDeCompartir(nota) {
+    if (!window.confirm('El enlace dejará de funcionar para marcar. Lo ya marcado se queda en tu lista. ¿Continuar?')) return;
+    try {
+      await cerrarCompartida(nota.compartidaToken);
+    } catch (err) {
+      console.error('No pudimos cerrar el enlace:', err);
+      avisar?.('No se pudo cerrar el enlace. Intenta de nuevo.', 'error');
+      return;
+    }
+    delete nota.compartidaToken;
+    tocarNota(nota);
+    programarGuardado();
+    dibujar();
+    iniciarEscucha();
+    avisar?.('Listo, dejaste de compartir esa lista.');
   }
 
   // ---------- Copiar para WhatsApp ----------
@@ -412,6 +534,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     const nota = buscarNota(boton);
     if (!nota) return;
 
+    if (accion === 'compartir-nota') { compartirNota(nota, boton); return; }
+    if (accion === 'dejar-compartir') { dejarDeCompartir(nota); return; }
+
     if (accion === 'copiar-nota') {
       copiarListado(textoCompra(nota), `Copié "${nota.titulo.trim() || 'la lista'}". Pégala en WhatsApp.`);
       return;
@@ -427,6 +552,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       actualizarContador(notaEl, nota);
       tocarNota(nota);
       programarGuardado();
+      if (nota.compartidaToken && marcarCompartido) {
+        marcarCompartido(nota.compartidaToken, item.id, item.hecho).catch(err => console.error('No pudimos reflejar la casilla en el enlace:', err));
+      }
     } else if (accion === 'borrar-item') {
       const item = buscarItem(nota, boton);
       if (!item) return;
@@ -597,6 +725,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     /** Muestra la sección solo si el lead está Ganado. */
     mostrar(lead) {
       guardarAhora(); // por si había cambios pendientes del lead anterior
+      detenerEscucha();
       if (!lead || lead.etapa !== 'Ganado') {
         leadId = null;
         listas = [];
@@ -632,10 +761,12 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       contenedor.style.display = '';
       dibujar();
       if (cambioFormato) programarGuardado();
+      iniciarEscucha();
     },
     /** Se llama al salir de la ficha, para no perder lo último que se escribió. */
     ocultar() {
       guardarAhora();
+      detenerEscucha();
     }
   };
 }
