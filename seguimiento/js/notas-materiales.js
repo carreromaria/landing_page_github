@@ -83,6 +83,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   let leadId = null;
   let tipoCodigo = 'GENERAL';
   let tipoEtiqueta = '';
+  let nombreCliente = '';
   let listas = [];
   let temporizador = null;
   let hayPendiente = false;
@@ -178,6 +179,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
                    placeholder="+ Agregar ítem…" aria-label="Agregar ítem" autocomplete="off">
             <button type="button" class="btn-secundario nm-btn-agregar" data-accion="agregar-item">Agregar</button>
           </div>
+          ${esCompra ? '<div class="nm-copiar-fila"><button type="button" class="nm-copiar" data-accion="copiar-nota">Copiar esta lista</button></div>' : ''}
         </div>
       </div>`;
   }
@@ -199,6 +201,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
         <span class="nm-pie-acciones">
           <a href="#" class="crm-cotizacion-nueva-opcion" data-accion="nueva-compra">+ Nueva compra</a>
           <a href="#" class="crm-cotizacion-nueva-opcion" data-accion="nueva-nota">+ Nueva nota</a>
+          ${listas.some(n => n.tipo === 'compra') ? '<a href="#" class="crm-cotizacion-nueva-opcion" data-accion="copiar-todo">Copiar todas las compras</a>' : ''}
         </span>
         <span class="nm-estado" aria-live="polite"></span>
       </div>`;
@@ -224,6 +227,49 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     const el = contenedor.querySelector(selector);
     if (el) el.focus();
     return el;
+  }
+
+  // ---------- Copiar para WhatsApp ----------
+
+  /** Texto de una sección de compra: solo lo que falta comprar (lo tachado ya está listo). */
+  function textoCompra(nota, conTitulo = true) {
+    const pendientes = nota.items.filter(i => !i.hecho && String(i.texto || '').trim());
+    if (!pendientes.length) return '';
+    const lineas = pendientes.map(i => {
+      const cant = String(i.cantidad || '').trim();
+      return `• ${cant ? cant + ' ' : ''}${String(i.texto).trim()}`;
+    });
+    return (conTitulo ? `*${nota.titulo.trim() || 'COMPRAS'}*\n` : '') + lineas.join('\n');
+  }
+
+  async function copiarTexto(texto) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch (_) {
+      // Respaldo para navegadores que bloquean el portapapeles
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, texto.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+  }
+
+  async function copiarListado(texto, mensajeOk) {
+    if (!texto) {
+      avisar?.('No hay ítems pendientes por comprar para copiar.', 'info');
+      return;
+    }
+    const ok = await copiarTexto(texto);
+    if (ok) avisar?.(mensajeOk);
+    else avisar?.('No se pudo copiar. Intenta de nuevo.', 'error');
   }
 
   // ---------- Predeterminados ----------
@@ -352,12 +398,24 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       return;
     }
 
+    if (accion === 'copiar-todo') {
+      e.preventDefault();
+      const bloques = listas.filter(n => n.tipo === 'compra').map(n => textoCompra(n)).filter(Boolean);
+      const cabecera = nombreCliente ? `*LISTA DE COMPRAS · ${nombreCliente}*\n\n` : '';
+      copiarListado(bloques.length ? cabecera + bloques.join('\n\n') : '', 'Copié todas las compras pendientes. Pégalas en WhatsApp.');
+      return;
+    }
     if (accion === 'cargar-pred') { e.preventDefault(); cargarPredeterminados(boton); return; }
     if (accion === 'guardar-pred') { e.preventDefault(); guardarComoPredeterminado(boton); return; }
 
     const notaEl = boton.closest('.nm-nota');
     const nota = buscarNota(boton);
     if (!nota) return;
+
+    if (accion === 'copiar-nota') {
+      copiarListado(textoCompra(nota), `Copié "${nota.titulo.trim() || 'la lista'}". Pégala en WhatsApp.`);
+      return;
+    }
 
     if (accion === 'marcar') {
       const item = buscarItem(nota, boton);
@@ -547,6 +605,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
         return;
       }
       leadId = lead.id;
+      nombreCliente = String(lead.nombre || '').trim().toLocaleUpperCase('es-CL');
       const nombreTipo = String(lead.tipoProyecto || '').trim();
       tipoCodigo = String(lead.tipoProyectoCodigo || '').trim().toUpperCase()
         || (/cocina/i.test(nombreTipo) ? 'COC' : 'GENERAL');
