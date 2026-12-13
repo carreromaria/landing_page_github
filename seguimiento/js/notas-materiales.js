@@ -261,7 +261,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
         }
         const existentes = new Set(nota.items.map(i => normalizarClave(i.texto)));
         (sec.items || []).forEach(it => {
-          const texto = aFraseItem(String(it.texto ?? '').trim());
+          // Los de fábrica son textos sueltos; los guardados por el usuario son { texto }
+          const crudo = typeof it === 'string' ? it : it?.texto;
+          const texto = aFraseItem(String(crudo ?? '').trim());
           if (!texto || existentes.has(normalizarClave(texto))) return;
           const item = { id: nuevoId(), texto, hecho: false };
           if (tipo === 'compra') item.cantidad = '';

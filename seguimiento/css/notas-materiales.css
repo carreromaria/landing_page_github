@@ -266,7 +266,8 @@
 }
 .nm-pred-texto { font-size: 13.5px; color: rgba(20, 18, 19, 0.6); }
 .nm-pred-texto strong { color: #6b5a3a; font-weight: 600; }
-.nm-pred .btn-secundario { width: 100%; }
+.nm-pred { min-width: 0; max-width: 100%; }
+.nm-pred .btn-secundario { width: 100%; max-width: 100%; box-sizing: border-box; white-space: normal; line-height: 1.3; }
 @media (min-width: 901px) {
   .nm-pred { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
   .nm-pred .btn-secundario { width: auto; }
