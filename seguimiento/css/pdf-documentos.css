@@ -315,6 +315,17 @@
   min-width: 90px;
 }
 
+/* PDF / impresión para el CLIENTE: no se muestran las filas NETO e I.V.A. 19% (clase .pdf-fila-staff).
+   El cálculo del I.V.A. no cambia: solo se ocultan. En pantalla (vista del staff) se ven igual que siempre.
+   body.imprimiendo-pdf-doc lo activa tanto la impresión como el generador de PDF del servidor; el alto
+   del cuadro de totales ya quedó fijado al medir (ver prepararAlturasParaImprimir), así que el cuadro negro,
+   el pie y los saltos de hoja no se mueven y las filas que quedan se reparten ese alto. */
+body.imprimiendo-pdf-doc .pdf-tabla-totales .pdf-fila-staff { display: none !important; }
+body.imprimiendo-pdf-doc .pdf-pie-fila .pdf-tabla-totales { align-self: stretch; }
+@media print {
+  .pdf-tabla-totales .pdf-fila-staff { display: none !important; }
+}
+
 /* ============================================================
    DC — Descripción de Cotización (checklist por categoría)
    ============================================================ */

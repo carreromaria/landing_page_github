@@ -373,8 +373,8 @@ export function htmlCotizacion({ cotizacion, cliente = {} }) {
       <table class="pdf-tabla-totales">
         <tr><th>${cotizacion.modeloIva === 'incluido' && cotizacion.aplicaIva ? 'MONTO C/IVA' : 'MONTO'}</th><td>${formatearMoneda(montoMostrado)}</td></tr>
         <tr><th>DESCUENTO</th><td>${formatearMoneda(descuento)}</td></tr>
-        <tr><th>NETO</th><td>${formatearMoneda(neto)}</td></tr>
-        <tr><th>I.V.A. 19%</th><td>${iva}</td></tr>
+        <tr class="pdf-fila-staff"><th>NETO</th><td>${formatearMoneda(neto)}</td></tr>
+        <tr class="pdf-fila-staff"><th>I.V.A. 19%</th><td>${iva}</td></tr>
         <tr><th>TOTAL</th><td>${formatearMoneda(total)}</td></tr>
         <tr><th>Abono ${porcentajeAbono}%</th><td>${formatearMoneda(abonoMonto)}</td></tr>
         <tr><th>Saldo ${saldoPorcentaje}%</th><td>${formatearMoneda(saldoMonto)}</td></tr>
@@ -578,6 +578,14 @@ export function prepararAlturasParaImprimir(plantilla) {
   // respecto al pie institucional), así que se suma aparte para que el
   // cálculo de --ln-espacio-pie siga siendo exacto.
   const margenBloqueFijo = bloqueFijo ? parseFloat(getComputedStyle(bloqueFijo).marginBottom) || 0 : 0;
+  // El PDF del cliente no muestra las filas NETO e I.V.A. (clase .pdf-fila-staff, ver pdf-documentos.css).
+  // Aquí el documento se mide COMPLETO (con esas filas): se fija ese alto en la fila de totales para
+  // que, al ocultarlas, el cuadro negro, el pie y el salto de hoja queden exactamente igual.
+  const filaTotales = bloqueFijo ? bloqueFijo.querySelector('.pdf-pie-fila') : null;
+  if (filaTotales) {
+    filaTotales.style.minHeight = '';
+    filaTotales.style.minHeight = filaTotales.getBoundingClientRect().height + 'px';
+  }
   const altoPie = pie.offsetHeight + (bloqueFijo ? bloqueFijo.offsetHeight + margenBloqueFijo : 0);
   const cuerpo = [...plantilla.children].filter(n => !NO_ES_CUERPO.some(c => n.classList.contains(c)));
 
