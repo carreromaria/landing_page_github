@@ -288,3 +288,5 @@
 .nm-copiar:active { opacity: 0.6; }
 
 .nm-copiar-cerrar { color: rgba(20, 18, 19, 0.5); font-weight: 500; }
+
+.nm-enlace-cerrar { color: rgba(20, 18, 19, 0.5) !important; font-weight: 500; }

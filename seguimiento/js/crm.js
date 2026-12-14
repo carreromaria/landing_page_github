@@ -16,13 +16,14 @@ import {
   listarOpcionesVigentesPorLead, elegirOpcionPrincipal, siguienteLetraOpcion,
   escucharEventosAbiertos, fijarLead, guardarListasMaterialesLead, fechaISOaDateLocal,
   obtenerPlantillaMateriales, guardarPlantillaMateriales,
-  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead
-} from './firestore.js?v=20261213a';
+  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead,
+  guardarEnlaceComprasLead
+} from './firestore.js?v=20261214a';
 import { generarToken } from './utils.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { crearNotasMateriales } from './notas-materiales.js?v=9';
+import { crearNotasMateriales } from './notas-materiales.js?v=10';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 import { TIPOS_ACTIVIDAD, estaAbierto, hoyStr, formatoFechaCorta } from './agenda-motor.js';
 
@@ -627,6 +628,7 @@ const notasMateriales = crearNotasMateriales({
   marcarCompartido: marcarItemCompartido,
   cerrarCompartida: cerrarListaCompartida,
   escucharCompartidas: escucharListasCompartidasLead,
+  guardarEnlaceTodas: guardarEnlaceComprasLead,
   avisar: (mensaje, tipo) => mostrarToast(mensaje, tipo)
 });
 

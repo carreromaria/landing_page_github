@@ -902,17 +902,30 @@ function generarCodigoLista() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** Crea la lista compartida (o la refresca si ya existía). Devuelve el código del enlace. */
-export async function compartirListaCompras({ token, leadId, cliente, titulo, items, marcas }) {
+/**
+ * Crea la lista compartida (o la refresca si ya existía). Devuelve el código del enlace.
+ * Una sola lista: pasar 'items'. Todas las compras del cliente: pasar 'secciones'
+ * ([{ notaId, titulo, items }]) y tipo 'todas'.
+ */
+export async function compartirListaCompras({ token, leadId, cliente, titulo, items, secciones, marcas, tipo }) {
   const codigo = token || generarCodigoLista();
   const ref = doc(db, "listasCompartidas", codigo);
   const existente = token ? await getDoc(ref) : null;
+  const contenido = { cliente, titulo, marcas, activa: true, actualizadoEn: serverTimestamp() };
+  if (items) contenido.items = items;
+  if (secciones) contenido.secciones = secciones;
+  if (tipo) contenido.tipo = tipo;
   if (existente && existente.exists()) {
-    await updateDoc(ref, { cliente, titulo, items, marcas, activa: true, actualizadoEn: serverTimestamp() });
+    await updateDoc(ref, contenido);
   } else {
-    await setDoc(ref, { leadId, cliente, titulo, items, marcas, activa: true, creadoEn: serverTimestamp(), actualizadoEn: serverTimestamp() });
+    await setDoc(ref, { ...contenido, leadId, creadoEn: serverTimestamp() });
   }
   return codigo;
+}
+
+/** Guarda (o borra, con null) el enlace de "todas las compras" en el lead. */
+export async function guardarEnlaceComprasLead(id, codigo) {
+  await updateDoc(doc(db, "leads", id), { compartidaComprasToken: codigo ? codigo : deleteField() });
 }
 
 /** Refleja en la lista compartida una casilla marcada desde el CRM. */

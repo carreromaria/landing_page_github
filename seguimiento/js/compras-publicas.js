@@ -32,22 +32,36 @@ function mensaje(texto) {
   app.innerHTML = `<p class="cp-mensaje">${esc(texto)}</p>`;
 }
 
-function dibujar() {
-  const items = Array.isArray(datos.items) ? datos.items : [];
-  const hechos = items.filter(i => marcas[i.id] === true).length;
-  app.innerHTML = `
-    ${datos.cliente ? `<div class="cp-cliente">${esc(datos.cliente)}</div>` : ''}
-    <h1 class="cp-titulo">${esc(datos.titulo || 'Lista de compras')}</h1>
-    <span class="cp-progreso">${hechos}/${items.length}</span>
-    ${datos.activa === false ? '<div class="cp-cerrada">Esta lista fue cerrada: ya no se pueden marcar casillas.</div>' : ''}
-    <div class="cp-lista">
-      ${items.map(i => `
+function filaItem(i) {
+  return `
         <button type="button" class="cp-item${marcas[i.id] === true ? ' cp-hecho' : ''}" data-id="${esc(i.id)}" role="checkbox" aria-checked="${marcas[i.id] === true}">
           <span class="cp-check" aria-hidden="true">✓</span>
           ${i.cantidad ? `<span class="cp-cant">${esc(i.cantidad)}</span>` : ''}
           <span class="cp-texto">${esc(i.texto)}</span>
-        </button>`).join('')}
+        </button>`;
+}
+
+function dibujar() {
+  // Una lista sola ('items') o todas las compras del cliente ('secciones')
+  const secciones = Array.isArray(datos.secciones) && datos.secciones.length
+    ? datos.secciones
+    : [{ titulo: '', items: Array.isArray(datos.items) ? datos.items : [] }];
+  const todos = secciones.flatMap(sec => sec.items || []);
+  const hechos = todos.filter(i => marcas[i.id] === true).length;
+  const variasSecciones = secciones.length > 1 || (datos.secciones && datos.secciones.length);
+  app.innerHTML = `
+    ${datos.cliente ? `<div class="cp-cliente">${esc(datos.cliente)}</div>` : ''}
+    <h1 class="cp-titulo">${esc(datos.titulo || 'Lista de compras')}</h1>
+    <span class="cp-progreso">${hechos}/${todos.length}</span>
+    ${datos.activa === false ? '<div class="cp-cerrada">Esta lista fue cerrada: ya no se pueden marcar casillas.</div>' : ''}
+    ${secciones.map(sec => {
+      const items = sec.items || [];
+      const h = items.filter(i => marcas[i.id] === true).length;
+      return `
+    ${variasSecciones ? `<h2 class="cp-seccion"><span>${esc(sec.titulo || 'Compras')}</span><span class="cp-seccion-cont">${h}/${items.length}</span></h2>` : ''}
+    <div class="cp-lista">${items.map(filaItem).join('')}
     </div>`;
+    }).join('')}`;
 }
 
 app.addEventListener('click', async e => {
