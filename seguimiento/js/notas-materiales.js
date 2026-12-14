@@ -90,6 +90,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   let tipoEtiqueta = '';
   let nombreCliente = '';
   let cancelarEscucha = null;
+  // Plegado de toda la sección (solo se aplica en teléfono por CSS); se recuerda entre clientes
+  let plegado = false;
+  try { plegado = localStorage.getItem('crm.notasMaterialesPlegado') === '1'; } catch (_) { /* sin almacenamiento */ }
   let tokenTodas = null; // enlace único con TODAS las compras del cliente
   let listas = [];
   let temporizador = null;
@@ -197,7 +200,14 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
 
   function dibujar() {
     contenedor.innerHTML = `
-      <div class="crm-bitacora-titulo">Notas y materiales</div>
+      <div class="nm-cabecera">
+        <div class="crm-bitacora-titulo">Notas y materiales</div>
+        <button type="button" class="crm-toggle-flecha" data-accion="plegar-nm" aria-expanded="${!plegado}" aria-label="Mostrar u ocultar notas y materiales">
+          <span>${plegado ? 'Mostrar' : 'Ocultar'}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+      </div>
+      <div class="nm-cuerpo">
       <div class="nm-lista">
         ${listas.length
           ? listas.map((n, i) => htmlNota(n, i, listas.length)).join('')
@@ -217,7 +227,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
           ${compartirLista && tokenTodas && listas.some(n => n.tipo === 'compra') ? '<a href="#" class="crm-cotizacion-nueva-opcion nm-enlace-cerrar" data-accion="dejar-compartir-todas">Dejar de compartir todas</a>' : ''}
         </span>
         <span class="nm-estado" aria-live="polite"></span>
+      </div>
       </div>`;
+    contenedor.classList.toggle('nm-colapsado', plegado);
     contenedor.querySelectorAll('.nm-item-texto').forEach(autoajustar);
   }
 
@@ -595,6 +607,16 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       return;
     }
 
+    if (accion === 'plegar-nm') {
+      e.preventDefault();
+      plegado = !plegado;
+      try { localStorage.setItem('crm.notasMaterialesPlegado', plegado ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
+      contenedor.classList.toggle('nm-colapsado', plegado);
+      boton.setAttribute('aria-expanded', String(!plegado));
+      const rotulo = boton.querySelector('span');
+      if (rotulo) rotulo.textContent = plegado ? 'Mostrar' : 'Ocultar';
+      return;
+    }
     if (accion === 'compartir-todas') { e.preventDefault(); compartirTodas(boton); return; }
     if (accion === 'dejar-compartir-todas') { e.preventDefault(); dejarDeCompartirTodas(); return; }
     if (accion === 'copiar-todo') {

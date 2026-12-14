@@ -23,7 +23,7 @@ import { generarToken } from './utils.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { crearNotasMateriales } from './notas-materiales.js?v=10';
+import { crearNotasMateriales } from './notas-materiales.js?v=11';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 import { TIPOS_ACTIVIDAD, estaAbierto, hoyStr, formatoFechaCorta } from './agenda-motor.js';
 
@@ -616,6 +616,24 @@ activarNombreFijo({
   vista: document.getElementById('vistaDetalleLead'),
   titulo: document.getElementById('detalleNombre'),
   codigo: document.getElementById('detalleCodigoLead')
+});
+
+// ---------- Plegar "Datos del cliente" (solo teléfono; el botón no se ve en pantallas grandes) ----------
+
+const tarjetaDetalle = document.querySelector('.crm-detalle-card');
+const btnPlegarDatos = document.getElementById('btnPlegarDatos');
+
+function aplicarPlegadoDatos(plegado) {
+  tarjetaDetalle.classList.toggle('colapsada', plegado);
+  btnPlegarDatos.setAttribute('aria-expanded', String(!plegado));
+}
+
+try { aplicarPlegadoDatos(localStorage.getItem('crm.datosPlegados') === '1'); } catch (_) { /* sin almacenamiento */ }
+
+btnPlegarDatos.addEventListener('click', () => {
+  const plegado = !tarjetaDetalle.classList.contains('colapsada');
+  aplicarPlegadoDatos(plegado);
+  try { localStorage.setItem('crm.datosPlegados', plegado ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
 });
 
 // ---------- Notas y materiales (solo leads Ganados) ----------

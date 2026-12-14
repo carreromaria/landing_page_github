@@ -1172,3 +1172,35 @@ html, body{
 .crm-card.es-fijada{border-color:var(--gold-line);}
 /* el nombre de la tarjeta no pasa por debajo del botón */
 .crm-card-nombre{padding-right:30px;}
+
+
+/* ---------- Plegar secciones con una flecha (SOLO teléfono) ----------
+   "Datos del cliente" (tarjeta negra) y "Notas y materiales". En pantallas
+   más grandes el botón no se ve y todo queda siempre abierto. */
+.crm-toggle-flecha{ display:none; }
+
+@media (max-width: 640px){
+  .crm-toggle-flecha{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:transparent;
+    border:1px solid var(--gold-line);
+    border-radius:20px;
+    padding:7px 12px;
+    font-family:'Poppins', sans-serif;
+    font-size:12px;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .crm-toggle-flecha--oscuro{
+    border-color:rgba(250,247,242,0.25);
+    color:var(--sand);
+  }
+  .crm-toggle-flecha svg{ flex-shrink:0; transition:transform .15s ease; }
+  .crm-toggle-flecha[aria-expanded="true"] svg{ transform:rotate(180deg); }
+
+  .crm-detalle-card-header{ justify-content:space-between; align-items:center; }
+  .crm-detalle-card.colapsada .crm-detalle-card-header{ margin-bottom:0; }
+  .crm-detalle-card.colapsada > :not(.crm-detalle-card-header){ display:none; }
+}

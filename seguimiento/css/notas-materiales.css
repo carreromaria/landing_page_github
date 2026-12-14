@@ -290,3 +290,10 @@
 .nm-copiar-cerrar { color: rgba(20, 18, 19, 0.5); font-weight: 500; }
 
 .nm-enlace-cerrar { color: rgba(20, 18, 19, 0.5) !important; font-weight: 500; }
+
+/* ---------- Plegar toda la sección (SOLO teléfono) ---------- */
+.nm-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nm-cabecera .crm-bitacora-titulo { flex: 1; min-width: 0; }
+@media (max-width: 640px) {
+  #notasMaterialesContenedor.nm-colapsado .nm-cuerpo { display: none; }
+}
