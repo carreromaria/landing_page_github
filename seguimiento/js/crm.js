@@ -17,8 +17,8 @@ import {
   escucharEventosAbiertos, fijarLead, guardarListasMaterialesLead, fechaISOaDateLocal,
   obtenerPlantillaMateriales, guardarPlantillaMateriales,
   compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead,
-  guardarEnlaceComprasLead
-} from './firestore.js?v=20261214a';
+  guardarEnlaceComprasLead, obtenerFechaInstalacionLead
+} from './firestore.js?v=20261215a';
 import { generarToken } from './utils.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
@@ -647,6 +647,7 @@ function abrirDetalleLead(id) {
   document.getElementById('detalleNombre').textContent = lead.nombre;
   document.getElementById('detalleMetaProyecto').textContent =
     `${lead.tipoProyecto || '—'} · ${CANALES[lead.canalOrigen] || lead.canalOrigen || '—'}`;
+  document.getElementById('detalleFechaInstalacion').textContent = '—'; // se llena en cargarFechaInstalacion()
   document.getElementById('detallePresupuesto').textContent = '—'; // se llena con el Total de la cotización, ver cargarResumenCotizacion()
   document.getElementById('detalleSaldo').textContent = '—';
   document.getElementById('detalleRut').textContent = formatearRutParaMostrar(lead.rut);
@@ -717,6 +718,7 @@ function abrirDetalleLead(id) {
   document.getElementById('btnConfirmarEliminacionLead').disabled = true;
 
   renderNotas(lead.notas || []);
+  cargarFechaInstalacion(lead);
   cargarResumenCotizacion(lead);
 
   vistaKanban.style.display = 'none';
@@ -784,6 +786,41 @@ const cotizacionResumenExistente = document.getElementById('cotizacionResumenExi
 const btnIrACotizacionNueva = document.getElementById('btnIrACotizacionNueva');
 const cotizacionListaOpciones = document.getElementById('cotizacionListaOpciones');
 const btnNuevaOpcionCotizacion = document.getElementById('btnNuevaOpcionCotizacion');
+
+// ---------- Fecha de instalación (arriba del resumen) ----------
+
+const MESES_FICHA = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** '2027-01-07' + '2027-01-10' → '7 al 10 de enero de 2027' (un solo día: '7 de enero de 2027'). */
+function formatearRangoInstalacion(inicio, fin) {
+  if (!inicio && !fin) return '—';
+  const a = new Date((inicio || fin) + 'T00:00:00');
+  const b = new Date((fin || inicio) + 'T00:00:00');
+  if (isNaN(a) || isNaN(b)) return '—';
+  const largo = d => `${d.getDate()} de ${MESES_FICHA[d.getMonth()]} de ${d.getFullYear()}`;
+  if (a.getTime() === b.getTime()) return largo(a);
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) {
+    return `${a.getDate()} al ${b.getDate()} de ${MESES_FICHA[b.getMonth()]} de ${b.getFullYear()}`;
+  }
+  if (a.getFullYear() === b.getFullYear()) {
+    return `${a.getDate()} de ${MESES_FICHA[a.getMonth()]} al ${b.getDate()} de ${MESES_FICHA[b.getMonth()]} de ${b.getFullYear()}`;
+  }
+  return `${largo(a)} al ${largo(b)}`;
+}
+
+let leadFechaInstalacionId = null;
+
+async function cargarFechaInstalacion(lead) {
+  const el = document.getElementById('detalleFechaInstalacion');
+  leadFechaInstalacionId = lead.id;
+  try {
+    const { inicio, fin } = await obtenerFechaInstalacionLead(lead);
+    if (leadFechaInstalacionId !== lead.id) return; // mientras tanto se abrió otro lead
+    el.textContent = formatearRangoInstalacion(inicio, fin);
+  } catch (err) {
+    console.error('No pudimos cargar la fecha de instalación:', err);
+  }
+}
 
 async function cargarResumenCotizacion(lead) {
   cotizacionResumenVacio.style.display = 'none';

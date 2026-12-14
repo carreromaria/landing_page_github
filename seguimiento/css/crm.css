@@ -225,6 +225,13 @@
   margin-top:10px;
 }
 
+/* Fecha de instalación: fila propia, arriba de los montos */
+.crm-detalle-grid--fecha{
+  grid-template-columns:1fr;
+  margin-top:0;
+  margin-bottom:10px;
+}
+
 .crm-detalle-dato{
   background:var(--ink-soft);
   border-radius:8px;

@@ -258,6 +258,36 @@ function fechaComoISO(valor) {
 }
 
 /**
+ * Regla única de la fecha de instalación: parte del rango de la cotización vigente
+ * (fecha de entrega estimada) y, si en Documentación se editó "desde" o "hasta",
+ * esa edición manda. Devuelve { inicio, fin } como 'YYYY-MM-DD' (vacíos si no hay datos).
+ */
+function resolverFechaInstalacion(proyecto, vigente) {
+  const fechaDoc = proyecto?.datosDocumentos?.fechaInstalacion || "";
+  const docInicio = proyecto?.datosDocumentos?.fechaInstalacionInicio || "";
+  let inicio = docInicio || vigente?.fechaEntregaInicio || vigente?.fechaEntregaFin || "";
+  let fin = fechaDoc || vigente?.fechaEntregaFin || vigente?.fechaEntregaInicio || "";
+  if (inicio && !fin) fin = inicio;
+  if (fin && !inicio) inicio = fin;
+  if (inicio && fin && inicio > fin) inicio = fin;
+  return { inicio, fin };
+}
+
+/**
+ * Fecha de instalación de un lead para mostrarla en su ficha del CRM (solo lectura):
+ * la misma que se fija en Cotización y Documentación.
+ */
+export async function obtenerFechaInstalacionLead(lead) {
+  const vigente = await obtenerCotizacionVigentePorLead(lead.id);
+  let proyecto = null;
+  if (lead.proyectoVinculado) {
+    const snap = await getDoc(doc(db, "proyectos", lead.proyectoVinculado));
+    if (snap.exists()) proyecto = snap.data();
+  }
+  return resolverFechaInstalacion(proyecto, vigente);
+}
+
+/**
  * Deja la "Fecha estimada de instalación" de Seguimiento (y de la vista del
  * cliente) igual a la que se definió en Cotización y Documentación.
  *
@@ -275,14 +305,7 @@ export async function sincronizarFechaInstalacionProyecto(codigo) {
   if (!p.leadOrigenId) return false;
 
   const vigente = await obtenerCotizacionVigentePorLead(p.leadOrigenId);
-  const fechaDoc = p.datosDocumentos?.fechaInstalacion || "";
-
-  const docInicio = p.datosDocumentos?.fechaInstalacionInicio || "";
-  let inicio = docInicio || vigente?.fechaEntregaInicio || vigente?.fechaEntregaFin || "";
-  let fin = fechaDoc || vigente?.fechaEntregaFin || vigente?.fechaEntregaInicio || "";
-  if (inicio && !fin) fin = inicio;
-  if (fin && !inicio) inicio = fin;
-  if (inicio && fin && inicio > fin) inicio = fin;
+  const { inicio, fin } = resolverFechaInstalacion(p, vigente);
   if (!inicio && !fin) return false;
 
   const inicioActual = fechaComoISO(p.fechaEstimadaInicio);
