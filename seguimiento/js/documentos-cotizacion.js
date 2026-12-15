@@ -301,6 +301,22 @@ function htmlNotas(cotizacion, cliente) {
 
 // ---------- CT — Cotización ----------
 
+/**
+ * Cuadro de OBSERVACIONES de la Cotización (puntos libres que escribe el staff), justo después de la
+ * tabla de ítems. Solo aparece si hay al menos una observación: sin observaciones no se dibuja nada.
+ * @param {string[]} [observaciones]
+ */
+function htmlObservaciones(observaciones) {
+  const puntos = (Array.isArray(observaciones) ? observaciones : [])
+    .map(o => String(o ?? '').trim())
+    .filter(Boolean);
+  if (!puntos.length) return '';
+  return `<div class="pdf-observaciones">
+    <div class="pdf-observaciones-titulo">OBSERVACIONES</div>
+    <ul>${puntos.map(o => `<li>${escapeHtml(o)}</li>`).join('')}</ul>
+  </div>`;
+}
+
 export function htmlCotizacion({ cotizacion, cliente = {} }) {
   const fecha = fechaDelDocumento(cotizacion);
 
@@ -436,6 +452,7 @@ export function htmlCotizacion({ cotizacion, cliente = {} }) {
     </thead>
     <tbody>${filas}</tbody>
   </table>
+${htmlObservaciones(cotizacion.observaciones)}
 ${htmlPie('Cotización', folioConVersion(cotizacion.numero, cotizacion.version), cuadroPie, { marcarEspacio: true })}`;
 }
 

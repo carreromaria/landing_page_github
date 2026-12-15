@@ -26,7 +26,7 @@ import {
 import { mejorarSelect } from './components/dropdown-linence.js';
 // El diseño de los documentos CT y DC vive en un solo archivo compartido
 // con el módulo Documentación (js/documentos-cotizacion.js).
-import { htmlCotizacion, htmlDescripcion, imprimirDocumentoPdf, imprimirDocumentosPdf, nombreArchivoDocumento, prepararDocumentosParaServidor, fraseMinusculas } from './documentos-cotizacion.js?v=33';
+import { htmlCotizacion, htmlDescripcion, imprimirDocumentoPdf, imprimirDocumentosPdf, nombreArchivoDocumento, prepararDocumentosParaServidor, fraseMinusculas } from './documentos-cotizacion.js?v=34';
 // PDF generado en el servidor para celulares (en computador se sigue imprimiendo igual).
 import { esCelular, descargarPdfServidor } from './pdf-servidor.js';
 
@@ -576,6 +576,7 @@ async function cargarCotizacionVigente() {
     cotValidaDesde.value = vigenteActual ? (base.validaDesde || '') : fechaLocalISO(new Date());
     renderChecklistDescripcionCompleto(base.descripcionCotizacion || {});
     renderMaterialesColores(base.materialesColores || []);
+    renderObservaciones(base.observaciones || []);
   } else {
     renderFilas([]);
     cotDescuento.value = '';
@@ -589,6 +590,7 @@ async function cargarCotizacionVigente() {
     cotValidaDesde.value = fechaLocalISO(new Date());
     renderChecklistDescripcionCompleto({});
     renderMaterialesColores([]);
+    renderObservaciones([]);
   }
   actualizarResumenDescripcion();
 
@@ -975,6 +977,41 @@ function agregarFilaMaterialColor(fila = {}) {
   forzarMayusculasInput(document.getElementById(`cotMcCod_${id}`));
 
 }
+
+// ---------- Observaciones (puntos opcionales bajo la tabla de ítems del PDF) ----------
+const cotObsLista = document.getElementById('cotObsLista');
+
+function autoajustarObs(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+}
+
+function agregarObservacion(texto = '', enfocar = false) {
+  const fila = document.createElement('div');
+  fila.className = 'cot-obs-fila';
+  fila.innerHTML = `
+    <textarea rows="1" placeholder="Ej: El color de la cubierta se confirma con la muestra física." aria-label="Observación"></textarea>
+    <button type="button" class="cot-obs-quitar" aria-label="Quitar observación">✕</button>`;
+  const ta = fila.querySelector('textarea');
+  ta.value = texto;
+  ta.addEventListener('input', () => autoajustarObs(ta));
+  fila.querySelector('.cot-obs-quitar').addEventListener('click', () => fila.remove());
+  cotObsLista.appendChild(fila);
+  autoajustarObs(ta);
+  if (enfocar) ta.focus();
+}
+
+function renderObservaciones(lista = []) {
+  cotObsLista.innerHTML = '';
+  lista.forEach(o => agregarObservacion(o));
+}
+
+/** Observaciones escritas, sin las filas vacías. Si no hay ninguna, [] (el cuadro no sale en el PDF). */
+function leerObservaciones() {
+  return [...cotObsLista.querySelectorAll('textarea')].map(t => t.value.trim()).filter(Boolean);
+}
+
+document.getElementById('btnAgregarObservacion').addEventListener('click', () => agregarObservacion('', true));
 
 /** Dibuja las filas guardadas; si no hay ninguna, deja una vacía lista para llenar. */
 function renderMaterialesColores(filas = []) {
@@ -1737,6 +1774,7 @@ async function guardar({ comoNuevaVersion }) {
     validaDesde: cotValidaDesde.value,
     descripcionCotizacion: leerDescripcionCotizacion(),
     materialesColores,
+    observaciones: leerObservaciones(),
     descripcionOpcion: cotDescripcionOpcion.value.trim().toLocaleUpperCase('es-CL'),
     textoArchivo: fraseMinusculas(cotTextoArchivo.value.trim())
   };

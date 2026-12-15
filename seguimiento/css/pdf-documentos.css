@@ -233,6 +233,31 @@
    (ej. CLO-002 / COC-002). width:1% + nowrap la deja del tamaño del código más largo y le
    devuelve el resto del ancho a la Descripción. El tope evita que un código muy largo
    ensanche la tabla: se corta con "…". */
+/* Observaciones de la Cotización: cuadro bajo la tabla de ítems (solo si hay observaciones).
+   No se parte entre hojas: si no cabe, pasa completo a la siguiente. */
+.pdf-observaciones {
+  margin: 14px var(--m) 0;
+  border: 1px solid #d3bb8c;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pdf-observaciones-titulo {
+  background: #141213;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+}
+.pdf-observaciones ul {
+  margin: 0;
+  padding: 10px 14px 6px 30px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.pdf-observaciones li { margin: 0 0 6px; }
+
 .pdf-tabla-items th:first-child,
 .pdf-tabla-items td:first-child {
   width: 1%;
