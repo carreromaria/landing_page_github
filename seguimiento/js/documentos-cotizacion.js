@@ -777,6 +777,11 @@ export async function prepararDocumentosParaServidor(origenes) {
   };
 }
 
+/** Todo en minúsculas y solo la primera letra en mayúscula: "VITRINA y Nicho" -> "Vitrina y nicho". */
+export function fraseMinusculas(texto) {
+  return String(texto ?? '').toLocaleLowerCase('es-CL').replace(/\S/, c => c.toLocaleUpperCase('es-CL'));
+}
+
 /**
  * Arma el nombre sugerido del PDF: "Documento · Cliente · V2 · LINENCE".
  * Documento, cliente y versión son dinámicos; LINENCE es fijo. Si el
@@ -793,5 +798,5 @@ export function nombreArchivoDocumento({ documento, cliente, version, extra } = 
     .replace(/(^|\s)(\S)/g, (m, sp, ch) => sp + ch.toLocaleUpperCase('es-CL'));
   const v = (version === undefined || version === null || version === '') ? '' : 'V' + limpiar(version);
   // `extra` (opcional): texto que diferencia una opción de otra, ej. "Cubierta de Cuarzo"; va al final tal como se escribió.
-  return [limpiar(documento), nombrePropio(cliente), v, 'LINENCE', limpiar(extra)].filter(Boolean).join(' · ');
+  return [limpiar(documento), nombrePropio(cliente), v, 'LINENCE', fraseMinusculas(limpiar(extra))].filter(Boolean).join(' · ');
 }

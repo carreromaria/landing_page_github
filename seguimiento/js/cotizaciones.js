@@ -26,7 +26,7 @@ import {
 import { mejorarSelect } from './components/dropdown-linence.js';
 // El diseño de los documentos CT y DC vive en un solo archivo compartido
 // con el módulo Documentación (js/documentos-cotizacion.js).
-import { htmlCotizacion, htmlDescripcion, imprimirDocumentoPdf, imprimirDocumentosPdf, nombreArchivoDocumento, prepararDocumentosParaServidor } from './documentos-cotizacion.js?v=32';
+import { htmlCotizacion, htmlDescripcion, imprimirDocumentoPdf, imprimirDocumentosPdf, nombreArchivoDocumento, prepararDocumentosParaServidor, fraseMinusculas } from './documentos-cotizacion.js?v=33';
 // PDF generado en el servidor para celulares (en computador se sigue imprimiendo igual).
 import { esCelular, descargarPdfServidor } from './pdf-servidor.js';
 
@@ -87,6 +87,15 @@ const cotSaldo = document.getElementById('cotSaldo');
 const cotSaldoEtiqueta = document.getElementById('cotSaldoEtiqueta');
 const cotizacionError = document.getElementById('cotizacionError');
 const cotTextoArchivo = document.getElementById('cotTextoArchivo');
+// El texto va siempre en minúsculas con la primera letra en mayúscula, mientras se escribe
+// (se conserva la posición del cursor: el largo no cambia, solo las mayúsculas).
+cotTextoArchivo.addEventListener('input', () => {
+  const ajustado = fraseMinusculas(cotTextoArchivo.value);
+  if (ajustado === cotTextoArchivo.value) return;
+  const { selectionStart, selectionEnd } = cotTextoArchivo;
+  cotTextoArchivo.value = ajustado;
+  try { cotTextoArchivo.setSelectionRange(selectionStart, selectionEnd); } catch (_) { /* sin soporte */ }
+});
 const btnGuardarCotizacion = document.getElementById('btnGuardarCotizacion');
 const btnGuardarNuevaVersion = document.getElementById('btnGuardarNuevaVersion');
 const btnMarcarAprobada = document.getElementById('btnMarcarAprobada');
@@ -585,7 +594,7 @@ async function cargarCotizacionVigente() {
 
   cotDescripcionOpcion.value = vigenteActual?.descripcionOpcion || '';
   // El texto del nombre del PDF es de ESTA opción: una opción nueva (copia de otra) parte vacía para no repetir el nombre.
-  cotTextoArchivo.value = vigenteActual?.textoArchivo || '';
+  cotTextoArchivo.value = fraseMinusculas(vigenteActual?.textoArchivo || '');
 
   if (vigenteActual) {
     editorFolioVersion.textContent = `Opción ${opcionActual} · ${vigenteActual.numero} · versión ${vigenteActual.version}`;
@@ -1722,7 +1731,7 @@ async function guardar({ comoNuevaVersion }) {
     descripcionCotizacion: leerDescripcionCotizacion(),
     materialesColores,
     descripcionOpcion: cotDescripcionOpcion.value.trim().toLocaleUpperCase('es-CL'),
-    textoArchivo: cotTextoArchivo.value.trim()
+    textoArchivo: fraseMinusculas(cotTextoArchivo.value.trim())
   };
 
   try {

@@ -403,3 +403,22 @@
 .doc-barra-formato button:active{background:var(--gold); }
 .doc-barra-sep{flex:none; width:1px; height:22px; background:var(--gold-line); margin:0 4px;}
 .doc-color-punto{display:block; width:16px; height:16px; border-radius:50%; border:1px solid rgba(20,18,19,.25);}
+
+
+/* Botón "Ver / editar" (y "Crear cotización") bajo el aviso de la cotización */
+.doc-btn-ver {
+  display: table;
+  margin-top: 12px;
+  padding: 10px 20px;
+  background: #fff;
+  color: #141213;
+  border: 1px solid #d6a52c;
+  border-radius: 8px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.doc-btn-ver:hover,
+.doc-btn-ver:active { background: #f5efe3; }

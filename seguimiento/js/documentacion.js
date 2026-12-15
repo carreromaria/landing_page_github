@@ -22,7 +22,7 @@ import { ETAPAS } from './etapas.js';
 import {
   htmlCotizacion, htmlDescripcion, htmlEncabezado, htmlPie, filasMaterialesColores,
   prepararAlturasParaImprimir, imprimirDocumentoPdf, nombreArchivoDocumento, prepararDocumentosParaServidor
-} from './documentos-cotizacion.js?v=32';
+} from './documentos-cotizacion.js?v=33';
 // PDF generado en el servidor para celulares (en computador se sigue imprimiendo igual).
 import { esCelular, descargarPdfServidor } from './pdf-servidor.js';
 
@@ -480,11 +480,11 @@ function mostrarAvisoCotizacion(p) {
   let contenido;
 
   if (v) {
-    contenido = `✓ Cotización <strong>${escapeHtml(v.numero)}</strong> (versión ${escapeHtml(v.version ?? 1)})${v.descripcionOpcion ? ` — opción ${escapeHtml(v.opcion || 'A')}: ${escapeHtml(v.descripcionOpcion)}` : ''} cargada desde el módulo Cotizaciones. <a href="cotizaciones.html?leadId=${encodeURIComponent(leadId)}">Ver / editar</a>`;
+    contenido = `✓ Cotización <strong>${escapeHtml(v.numero)}</strong> (versión ${escapeHtml(v.version ?? 1)})${v.descripcionOpcion ? ` — opción ${escapeHtml(v.opcion || 'A')}: ${escapeHtml(v.descripcionOpcion)}` : ''} cargada desde el módulo Cotizaciones. <a class="doc-btn-ver" href="cotizaciones.html?leadId=${encodeURIComponent(leadId)}${v.opcion ? `&opcion=${encodeURIComponent(v.opcion)}` : ''}">Ver / editar</a>`;
   } else if (p.errorCotizacion) {
     contenido = '⚠️ No pudimos leer la cotización de este proyecto. Recarga la página e intenta de nuevo.';
   } else if (leadId) {
-    contenido = `Este proyecto todavía no tiene cotización. Créala en el módulo Cotizaciones y aparecerá aquí sola. <a href="cotizaciones.html?leadId=${encodeURIComponent(leadId)}">Crear cotización</a>`;
+    contenido = `Este proyecto todavía no tiene cotización. Créala en el módulo Cotizaciones y aparecerá aquí sola. <a class="doc-btn-ver" href="cotizaciones.html?leadId=${encodeURIComponent(leadId)}">Crear cotización</a>`;
   } else {
     contenido = 'Este proyecto no está vinculado a un lead del CRM, así que no se puede traer su cotización automáticamente.';
   }
