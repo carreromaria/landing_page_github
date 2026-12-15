@@ -592,7 +592,14 @@ async function cargarCotizacionVigente() {
   }
   actualizarResumenDescripcion();
 
-  cotDescripcionOpcion.value = vigenteActual?.descripcionOpcion || '';
+  if (vigenteActual) {
+    cotDescripcionOpcion.value = vigenteActual.descripcionOpcion || '';
+  } else {
+    // Opción nueva: copia la descripción de la opción base y le agrega "- COPIA" para diferenciarla
+    // (no se repite si la base ya termina en "- COPIA"). Si la base no tiene descripción, queda vacía.
+    const descBase = String(base?.descripcionOpcion || '').trim();
+    cotDescripcionOpcion.value = descBase && !/-\s*COPIA$/i.test(descBase) ? `${descBase} - COPIA` : descBase;
+  }
   // El texto del nombre del PDF es de ESTA opción: una opción nueva (copia de otra) parte vacía para no repetir el nombre.
   cotTextoArchivo.value = fraseMinusculas(vigenteActual?.textoArchivo || '');
 
