@@ -365,7 +365,12 @@ export function htmlCotizacion({ cotizacion, cliente = {} }) {
   // pegado justo encima del pie institucional (ver htmlPie).
   const porcentajeAbono = Number(cotizacion.porcentajeAbono) || 0;
   const abonoMonto = Number(cotizacion.abono) || 0;
-  const saldoMonto = Math.max(0, total - abonoMonto);
+  // Pagos anotados en la cotización: se imprimen solo los que tengan monto.
+  const registroCta = Number(cotizacion.registroCta) || 0;
+  const abonoRecibido = Number(cotizacion.abonoRecibido) || 0;
+  const pagado = registroCta + abonoRecibido;
+  const saldoMonto = Math.abs(total - (pagado || abonoMonto));
+  const etiquetaSaldo = !pagado ? null : (pagado > total ? 'Saldo a favor' : 'Saldo a pagar');
   const saldoPorcentaje = Math.max(0, 100 - porcentajeAbono);
 
   const cuadroPie = `
@@ -393,7 +398,9 @@ export function htmlCotizacion({ cotizacion, cliente = {} }) {
         <tr class="pdf-fila-staff"><th>I.V.A. 19%</th><td>${iva}</td></tr>
         <tr><th>TOTAL</th><td>${formatearMoneda(total)}</td></tr>
         <tr><th>Abono ${porcentajeAbono}%</th><td>${formatearMoneda(abonoMonto)}</td></tr>
-        <tr><th>Saldo ${saldoPorcentaje}%</th><td>${formatearMoneda(saldoMonto)}</td></tr>
+        ${registroCta ? `<tr><th>Registro de Cta</th><td>${formatearMoneda(registroCta)}</td></tr>` : ''}
+        ${abonoRecibido ? `<tr><th>Abono recibido</th><td>${formatearMoneda(abonoRecibido)}</td></tr>` : ''}
+        <tr><th>${etiquetaSaldo || `Saldo ${saldoPorcentaje}%`}</th><td>${formatearMoneda(saldoMonto)}</td></tr>
       </table>
     </div>
   </div>`;
