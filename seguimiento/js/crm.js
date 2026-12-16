@@ -841,15 +841,18 @@ async function cargarResumenCotizacion(lead) {
     // Presupuesto total, Abono y Saldo salen de la opción principal:
     // la aprobada, o la más reciente si ninguna está aprobada.
     const principal = elegirOpcionPrincipal(opciones);
+    // Si hay pagos anotados (registro de cuenta + abono recibido), mandan sobre el % planificado.
+    const pagado = Number(principal.registroCta || 0) + Number(principal.abonoRecibido || 0);
+    const pctPagado = Number(principal.totalConIva) ? Math.round(pagado / Number(principal.totalConIva) * 100) : 0;
     document.getElementById('detalleAbono').textContent =
-      `$${(principal.abono || 0).toLocaleString('es-CL')} (${principal.porcentajeAbono || 0}%)`;
+      `$${(pagado || principal.abono || 0).toLocaleString('es-CL')} (${pagado ? pctPagado : principal.porcentajeAbono || 0}%)`;
     document.getElementById('detallePresupuesto').textContent = formatearPresupuesto(principal.totalConIva);
 
     // Saldo = lo que queda por pagar (total − abono) y su porcentaje (100% − % de abono).
     // Se recalcula solo si cambia el abono de la cotización.
     if (principal.totalConIva || principal.totalConIva === 0) {
-      const saldo = Math.max(0, Number(principal.totalConIva) - Number(principal.abono || 0));
-      const pctSaldo = Math.min(100, Math.max(0, Math.round((100 - Number(principal.porcentajeAbono || 0)) * 100) / 100));
+      const saldo = Math.max(0, Number(principal.totalConIva) - (pagado || Number(principal.abono || 0)));
+      const pctSaldo = Math.min(100, Math.max(0, Math.round((100 - (pagado ? pctPagado : Number(principal.porcentajeAbono || 0))) * 100) / 100));
       document.getElementById('detalleSaldo').textContent =
         `$${saldo.toLocaleString('es-CL')} (${pctSaldo.toLocaleString('es-CL')}%)`;
     }

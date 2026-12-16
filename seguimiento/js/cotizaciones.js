@@ -85,6 +85,8 @@ const cotTotalFinal = document.getElementById('cotTotalFinal');
 const cotPorcentajeAbono = document.getElementById('cotPorcentajeAbono');
 const cotAbono = document.getElementById('cotAbono');
 const cotSaldo = document.getElementById('cotSaldo');
+const cotRegistroCta = document.getElementById('cotRegistroCta');
+const cotAbonoRecibido = document.getElementById('cotAbonoRecibido');
 const cotSaldoEtiqueta = document.getElementById('cotSaldoEtiqueta');
 const cotizacionError = document.getElementById('cotizacionError');
 const cotTextoArchivo = document.getElementById('cotTextoArchivo');
@@ -565,6 +567,8 @@ async function cargarCotizacionVigente() {
     renderFilas(base.items);
     cotDescuento.value = base.descuento ? formatearMilesInput(String(base.descuento)) : '';
     cotPorcentajeAbono.value = base.porcentajeAbono ?? '';
+    cotRegistroCta.value = base.registroCta ? formatearMilesInput(String(base.registroCta)) : '';
+    cotAbonoRecibido.value = base.abonoRecibido ? formatearMilesInput(String(base.abonoRecibido)) : '';
     // Un solo cálculo (IVA incluido). Si la cotización venía del cálculo anterior (valores netos),
     // se avisa para revisar los valores y el check de IVA parte marcado.
     valoresCopiadosNetos = base.modeloIva !== 'incluido';
@@ -581,6 +585,8 @@ async function cargarCotizacionVigente() {
     renderFilas([]);
     cotDescuento.value = '';
     cotPorcentajeAbono.value = '';
+    cotRegistroCta.value = '';
+    cotAbonoRecibido.value = '';
     valoresCopiadosNetos = false;
     cotAplicaIva.checked = true; // el IVA va incluido por defecto (obligatorio con factura)
     cotFechaEntregaInicio.value = '';
@@ -1578,6 +1584,11 @@ cotDescuento.addEventListener('input', recalcularCotizacion);
 
 cotAplicaIva.addEventListener('change', recalcularCotizacion);
 
+[cotRegistroCta, cotAbonoRecibido].forEach(el => {
+  activarFormatoMiles(el);
+  el.addEventListener('input', recalcularCotizacion);
+});
+
 cotPorcentajeAbono.addEventListener('input', () => {
   cotPorcentajeAbono.value = cotPorcentajeAbono.value.replace(/\D/g, '').slice(0, 3);
   recalcularCotizacion();
@@ -1639,11 +1650,16 @@ function recalcularCotizacion() {
   const porcentaje = parseInt(cotPorcentajeAbono.value, 10) || 0;
   const abono = Math.round(total * (porcentaje / 100));
   cotAbono.textContent = formatearMoneda(abono);
-  // Saldo = Total − Abono, con el porcentaje restante (100% − % de abono)
-  cotSaldo.textContent = formatearMoneda(Math.max(0, total - abono));
-  cotSaldoEtiqueta.textContent = `Saldo ${Math.max(0, 100 - porcentaje)}%`;
+  // Con pagos anotados, el saldo es Total − lo realmente transferido; sin pagos, Total − Abono.
+  const registroCta = parsearMonto(cotRegistroCta.value);
+  const abonoRecibido = parsearMonto(cotAbonoRecibido.value);
+  const pagado = registroCta + abonoRecibido;
+  const pendiente = total - (pagado || abono);
+  cotSaldo.textContent = formatearMoneda(Math.abs(pendiente));
+  cotSaldoEtiqueta.textContent = !pagado ? `Saldo ${Math.max(0, 100 - porcentaje)}%`
+    : (pendiente < 0 ? 'Saldo a favor del cliente' : 'Saldo a pagar en la entrega');
 
-  return { proyecto, items, monto, descuento, neto: netoMostrado, aplicaIva, ivaMonto, total, porcentaje, abono };
+  return { proyecto, items, monto, descuento, neto: netoMostrado, aplicaIva, ivaMonto, total, porcentaje, abono, registroCta, abonoRecibido };
 }
 
 /**
@@ -1730,7 +1746,7 @@ async function sincronizarFechaConSeguimiento() {
 }
 
 async function guardar({ comoNuevaVersion }) {
-  const { proyecto, items, monto, descuento, neto, aplicaIva, ivaMonto, total, porcentaje, abono } = recalcularCotizacion();
+  const { proyecto, items, monto, descuento, neto, aplicaIva, ivaMonto, total, porcentaje, abono, registroCta, abonoRecibido } = recalcularCotizacion();
 
   cotizacionError.textContent = '';
   cotizacionError.classList.remove('visible');
@@ -1765,7 +1781,7 @@ async function guardar({ comoNuevaVersion }) {
     proyecto, items, totalGeneral: monto,
     descuento, neto,
     aplicaIva, ivaMonto, totalConIva: total, modeloIva,
-    porcentajeAbono: porcentaje, abono,
+    porcentajeAbono: porcentaje, abono, registroCta, abonoRecibido,
     clienteNombre: (leadActual.nombre || '').toLocaleUpperCase('es-CL'),
     fechaEntregaInicio: cotFechaEntregaInicio.value,
     fechaEntregaFin: cotFechaEntregaFin.value,

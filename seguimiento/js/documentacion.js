@@ -367,7 +367,9 @@ function combinarCotizacion(base = {}, vigente) {
   const total = vigente.totalConIva != null
     ? Number(vigente.totalConIva)
     : (aplicaIva ? subtotal + iva : subtotal);
-  const abonoMonto = Number(vigente.abono) || 0;
+  // Pagos anotados en la cotización; si no hay, el abono según el porcentaje.
+  const pagado = Number(vigente.registroCta || 0) + Number(vigente.abonoRecibido || 0);
+  const abonoMonto = pagado || Number(vigente.abono) || 0;
 
   return {
     ...base,
@@ -1377,7 +1379,7 @@ function generarComprobanteAbono(p) {
 
         <p><strong>IV. DETALLE DEL ABONO RECIBIDO</strong><br>
         Monto abonado: ${formatearCLP(cot.abonoMonto)}<br>
-        Porcentaje de Abono Recibido: ${cot.abonoPorcentaje ?? 60}%<br>
+        Porcentaje de Abono Recibido: ${cot.total ? Math.round(cot.abonoMonto / cot.total * 100) : (cot.abonoPorcentaje ?? 60)}%<br>
         Monto Total del Proyecto: ${formatearCLP(cot.total)}</p>
 
         <p><strong>V. MEDIO DE PAGO</strong><br>
