@@ -921,3 +921,11 @@ html, body{height:100%; background:var(--cream);}
     width:100%;
   }
 }
+
+/* Teléfono y tablet: la tabla de proyectos muestra la etapa actual y se desliza hacia el lado */
+@media (max-width:900px){
+  .tabla-proyectos{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .tabla-proyectos .fila-proyecto{grid-template-columns:90px 150px 170px 60px; width:max-content; min-width:100%;}
+  .tabla-proyectos .fila-proyecto .etapa-col{display:block;}
+  .tabla-proyectos .etapa-col .badge-estado{white-space:normal;}
+}
