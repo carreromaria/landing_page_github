@@ -983,3 +983,6 @@ body { overflow-x: visible; }
   font-size: 16px;
   cursor: pointer;
 }
+
+/* Celdas de montos: caben cifras de hasta 9 dígitos sin cortarse */
+#cotDescuento, #cotRegistroCta, #cotAbonoRecibido { width: 160px !important; max-width: 55%; flex-shrink: 0; }
