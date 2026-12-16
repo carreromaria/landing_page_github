@@ -7,6 +7,7 @@
 // Firestore directamente. Facilita mantenerlo a futuro.
 
 import { db } from './firebase-config.js';
+import { normalizarEtapa, VERSION_ETAPAS } from './etapas.js?v=2';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc,
   collection, getDocs, query, orderBy, where,
@@ -22,7 +23,7 @@ export async function obtenerProyecto(codigo) {
   const ref = doc(db, "proyectos", codigo);
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
-  return { codigo: snap.id, ...snap.data() };
+  return normalizarEtapa({ codigo: snap.id, ...snap.data() });
 }
 
 /**
@@ -78,7 +79,7 @@ export async function buscarProyectoPorRut(rut) {
   const q = query(ref, where("rut", "==", rut));
   const snap = await getDocs(q);
   if (snap.empty) return null;
-  const proyectos = snap.docs.map(d => ({ codigo: d.id, ...d.data() }));
+  const proyectos = snap.docs.map(d => normalizarEtapa({ codigo: d.id, ...d.data() }));
   proyectos.sort((a, b) => (b.actualizadoEn?.toMillis?.() || 0) - (a.actualizadoEn?.toMillis?.() || 0));
   return proyectos[0];
 }
@@ -91,7 +92,7 @@ export async function buscarProyectoPorRut(rut) {
 export async function buscarProyectosPorRut(rut) {
   if (!rut) return [];
   const snap = await getDocs(query(collection(db, "proyectos"), where("rut", "==", rut)));
-  const proyectos = snap.docs.map(d => ({ codigo: d.id, ...d.data() }));
+  const proyectos = snap.docs.map(d => normalizarEtapa({ codigo: d.id, ...d.data() }));
   proyectos.sort((a, b) => (b.actualizadoEn?.toMillis?.() || 0) - (a.actualizadoEn?.toMillis?.() || 0));
   return proyectos;
 }
@@ -119,7 +120,7 @@ export async function buscarDireccionesPorRut(rut, excluirCodigo) {
   const ref = collection(db, "proyectos");
   const q = query(ref, where("rut", "==", rut));
   const snap = await getDocs(q);
-  const proyectos = snap.docs.map(d => ({ codigo: d.id, ...d.data() }));
+  const proyectos = snap.docs.map(d => normalizarEtapa({ codigo: d.id, ...d.data() }));
   proyectos.sort((a, b) => (b.actualizadoEn?.toMillis?.() || 0) - (a.actualizadoEn?.toMillis?.() || 0));
   const vistos = new Set();
   const direcciones = [];
@@ -161,7 +162,7 @@ export function escucharProyectos(callback, onError) {
   const ref = collection(db, "proyectos");
   const q = query(ref, orderBy("actualizadoEn", "desc"));
   return onSnapshot(q,
-    (snap) => callback(snap.docs.map(d => ({ codigo: d.id, ...d.data() }))),
+    (snap) => callback(snap.docs.map(d => normalizarEtapa({ codigo: d.id, ...d.data() }))),
     (err) => { console.error(err); onError?.(err); }
   );
 }
@@ -175,7 +176,7 @@ export function escucharProyectos(callback, onError) {
 export function escucharProyecto(codigo, callback, onError) {
   const ref = doc(db, "proyectos", codigo);
   return onSnapshot(ref,
-    (snap) => callback(snap.exists() ? { codigo: snap.id, ...snap.data() } : null),
+    (snap) => callback(snap.exists() ? normalizarEtapa({ codigo: snap.id, ...snap.data() }) : null),
     (err) => { console.error(err); onError?.(err); }
   );
 }
@@ -215,6 +216,7 @@ export async function crearProyectoConCodigoAutomatico(datos, uid) {
     transaction.set(doc(db, "proyectos", nuevoCodigo), {
       ...datos,
       etapaActualIndex: 0,
+      etapasVersion: VERSION_ETAPAS,
       estadoEtapaActual: "pendiente",
       fotos: [],
       activo: true,
@@ -353,6 +355,7 @@ export async function cambiarEtapaProyecto(codigo, nuevoEstado, entradaHistorial
   const refProyecto = doc(db, "proyectos", codigo);
   batch.update(refProyecto, {
     ...nuevoEstado,
+    etapasVersion: VERSION_ETAPAS,
     actualizadoEn: serverTimestamp()
   });
 
@@ -411,7 +414,7 @@ export async function quitarFotoProyecto(codigo, foto) {
 /** Lo que ve el cliente en su enlace. Devuelve null si el token no existe. */
 export async function obtenerVistaCliente(token) {
   const snap = await getDoc(doc(db, "vistaCliente", token));
-  return snap.exists() ? snap.data() : null;
+  return snap.exists() ? normalizarEtapa(snap.data()) : null;
 }
 
 /** Reconstruye la copia pública de un proyecto a partir de los datos reales. */
@@ -419,7 +422,7 @@ export async function sincronizarVistaCliente(codigo) {
   const refProyecto = doc(db, "proyectos", codigo);
   const snap = await getDoc(refProyecto);
   if (!snap.exists()) return;
-  const p = snap.data();
+  const p = normalizarEtapa(snap.data());
   if (!p.token) return;
 
   const historialSnap = await getDocs(query(collection(db, "proyectos", codigo, "historial"), orderBy("fecha", "desc")));
@@ -441,6 +444,7 @@ export async function sincronizarVistaCliente(codigo) {
     cliente: p.cliente || "",
     tipoProyecto: p.tipoProyecto || "",
     etapaActualIndex: p.etapaActualIndex ?? 0,
+    etapasVersion: VERSION_ETAPAS,
     estadoEtapaActual: p.estadoEtapaActual || "pendiente",
     activo: p.activo !== false,
     fechaEstimadaInicio: p.fechaEstimadaInicio || null,

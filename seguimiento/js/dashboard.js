@@ -12,13 +12,13 @@ import {
   agregarFotoProyecto, quitarFotoProyecto, eliminarProyecto,
   listarUsuariosStaff, contarProyectosPorRut, buscarProyectoPorRut, buscarDireccionesPorRut,
   actualizarLead
-} from './firestore.js';
+} from './firestore.js?v=20261216f';
 import { REGIONES_COMUNAS, comunasDeRegion, formatearDireccion } from './regiones-comunas.js';
 import { validarFoto, subirFoto, validarVideo, subirVideo, eliminarFotoStorage, eliminarTodasLasFotos } from './storage.js';
 import { notificarCambioEtapa } from './emailjs.js';
 import { generarEnlaceWhatsappManual, generarEnlaceWhatsappBienvenida } from './whatsapp.js';
 import { generarToken, formatearFecha } from './utils.js';
-import { ETAPAS, calcularPorcentaje } from './etapas.js';
+import { ETAPAS, calcularPorcentaje } from './etapas.js?v=2';
 import { mejorarSelect } from './components/dropdown-linence.js';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 

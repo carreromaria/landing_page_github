@@ -13,7 +13,7 @@ import {
   listarTiposProyecto, asegurarTiposProyectoBase, crearTipoProyecto,
   actualizarNombreTipoProyecto, cambiarEstadoTipoProyecto, eliminarTipoProyecto,
   renombrarCodigoTipoProyecto, contarUsoTiposProyecto
-} from './firestore.js';
+} from './firestore.js?v=20261216f';
 
 let tipos = [];
 let uso = {};

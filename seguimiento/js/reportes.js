@@ -6,7 +6,7 @@
 // Todo se calcula con los leads reales del CRM; no hay datos de ejemplo.
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { listarLeads } from './firestore.js';
+import { listarLeads } from './firestore.js?v=20261216f';
 
 // Mismos canales del CRM (crm.js). Si se agrega un canal nuevo allá, agregarlo aquí.
 const CANALES = {

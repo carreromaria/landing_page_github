@@ -19,7 +19,7 @@ import {
   obtenerPlantillaMateriales, guardarPlantillaMateriales,
   compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead,
   guardarEnlaceComprasLead, obtenerFechaInstalacionLead
-} from './firestore.js?v=20261215a';
+} from './firestore.js?v=20261216f';
 import { generarToken } from './utils.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';

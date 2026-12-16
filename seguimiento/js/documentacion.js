@@ -15,9 +15,9 @@ import { observarSesionStaff, cerrarSesion } from './auth.js';
 import {
   buscarProyectosPorRut, obtenerProyecto, actualizarProyecto, obtenerCotizacionVigentePorLead, obtenerLead,
   listarCatalogoDescripcionActivo, listarUsuariosStaff, sincronizarFechaInstalacionProyecto
-} from './firestore.js?v=20261123b';
+} from './firestore.js?v=20261216f';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { ETAPAS } from './etapas.js';
+import { ETAPAS } from './etapas.js?v=2';
 // Diseño de los documentos oficiales (CT, DC, encabezado y pie) e impresión:
 // un solo archivo compartido con el módulo Cotizaciones.
 import {
