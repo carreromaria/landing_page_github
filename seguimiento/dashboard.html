@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/dashboard.css?v=2">
 <link rel="stylesheet" href="css/dropdown-linence.css?v=2">
 <link rel="stylesheet" href="css/linence-ui.css?v=6">
+<link rel="stylesheet" href="css/rutas-cliente.css?v=1">
 </head>
 <body>
 
@@ -123,11 +124,15 @@
         <p class="subtitulo" id="detalleTipo">—</p>
         <p class="crm-lead-creado-meta" id="detalleLeadCreado" style="display:none;"></p>
       </div>
-      <a href="#" id="detalleEnlaceCliente" target="_blank" class="btn-secundario">Ver como cliente ↗</a>
-      <a href="#" id="detalleEnlaceDocumentacion" class="btn-secundario">Documentación ↗</a>
-      <a href="#" id="detalleEnlaceCrm" class="btn-secundario" style="display:none;">Ver en CRM ↗</a>
-      <a href="#" id="detalleEnlaceWhatsapp" target="_blank" class="btn-secundario">Compartir por WhatsApp ↗</a>
-      <a href="#" id="detalleEnlaceBienvenida" target="_blank" class="btn-secundario btn-bienvenida">Enviar bienvenida a la plataforma ↗</a>
+      <nav class="rutas-cliente" id="rutasCliente"></nav>
+      <div class="acciones-cliente">
+        <a href="#" id="detalleEnlaceCliente" target="_blank" class="accion-vista">Ver como cliente ↗</a>
+      </div>
+      <div class="acciones-cliente">
+        <a href="#" id="detalleEnlaceWhatsapp" target="_blank" class="accion-compartir">Compartir por WhatsApp ↗</a>
+        <a href="#" id="detalleEnlaceBienvenida" target="_blank" class="accion-compartir">Enviar bienvenida a la plataforma ↗</a>
+        <button type="button" id="btnCopiarCierre" class="accion-compartir">Copiar texto de cierre</button>
+      </div>
     </div>
 
     <!-- ---- Control de etapa ---- -->
@@ -498,7 +503,7 @@
 <!-- ================= NOTIFICACIONES TOAST ================= -->
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-<script type="module" src="js/dashboard.js?v=20261120a"></script>
+<script type="module" src="js/dashboard.js?v=20261216a"></script>
 <script type="module" src="js/campanita.js?v=20261017a"></script>
 </body>
 </html>

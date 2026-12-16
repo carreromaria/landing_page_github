@@ -1,3 +1,4 @@
+import { pintarRutas } from './rutas-cliente.js?v=1';
 // ============================================================
 // LINENCE — CRM
 // Lógica del tablero de leads (crm.html)
@@ -676,31 +677,9 @@ function abrirDetalleLead(id) {
   document.getElementById('detalleFechaCreacion').textContent = formatearFechaHora(lead.creadoEn);
   document.getElementById('detalleFechaEtapa').textContent = formatearFechaHora(lead.etapaActualizadaEn || lead.creadoEn);
 
-  const proyectoVinculadoEl = document.getElementById('detalleProyectoVinculado');
-  if (lead.proyectoVinculado) {
-    proyectoVinculadoEl.style.display = '';
-    proyectoVinculadoEl.innerHTML = `Vinculado a <a href="dashboard.html?codigo=${encodeURIComponent(lead.proyectoVinculado)}">${escapeHtml(lead.proyectoVinculado)} en Seguimiento ↗</a>`;
-  } else {
-    proyectoVinculadoEl.style.display = 'none';
-  }
-
-  // Acceso directo al módulo Documentación, ya con este cliente cargado
-  // (busca por RUT ahí, así que sin RUT en el lead no hay a dónde ir).
-  const linkDocumentacionEl = document.getElementById('detalleLinkDocumentacion');
-  {
-    // Enlaces de la ficha: Documentación (si hay proyecto o RUT) y Despiece (siempre).
-    const destinoDoc = lead.proyectoVinculado
-      ? `codigo=${encodeURIComponent(lead.proyectoVinculado)}`
-      : (lead.rut ? `rut=${encodeURIComponent(lead.rut)}` : '');
-    const destinoDesp = `lead=${encodeURIComponent(lead.id)}` + (lead.proyectoVinculado ? `&codigo=${encodeURIComponent(lead.proyectoVinculado)}` : '');
-    const enlaces = [];
-    if (destinoDoc) enlaces.push(`<a href="documentacion.html?${destinoDoc}">Ver documentos en Documentación ↗</a>`);
-    // El despiece solo se ofrece con el lead Ganado (ya existe el proyecto LIN).
-    if (lead.etapa === 'Ganado' && lead.proyectoVinculado) enlaces.push(`<a href="despiece.html?${destinoDesp}">Ver despiece ↗</a>`);
-    if (!enlaces.length) { linkDocumentacionEl.style.display = 'none'; } else
-    linkDocumentacionEl.style.display = '';
-    linkDocumentacionEl.innerHTML = enlaces.join('<br>');
-  }
+  pintarRutas(document.getElementById('rutasCliente'), {
+    actual: 'crm', codigo: lead.proyectoVinculado, leadId: lead.id, rut: lead.rut
+  });
 
   const selectEtapaWrap = document.querySelector('.crm-select-etapa-wrap');
   const esCierre = lead.etapa === 'Ganado' || lead.etapa === 'Perdido';

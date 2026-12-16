@@ -2,7 +2,6 @@
 *{box-sizing:border-box}
 .dp-logo{color:var(--oro);font-weight:600;letter-spacing:.18em;text-decoration:none}
 .dp-app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;margin-top:10px}
-.dp-top-links a{margin-right:14px;font-size:13px;border-bottom:1px solid var(--gold)}
 .dp-modo-taller #dpNav,.dp-modo-taller .dp-top-links{display:none}
 .dp-card{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:16px;margin-bottom:14px}
 .dp-card h2{font-size:14px;margin:0 0 10px;font-weight:600}

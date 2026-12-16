@@ -40,6 +40,7 @@
 @media (max-width:700px) { .cot-pago-opciones { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); } .cot-pago-op { min-width:0; justify-content:flex-start; padding:10px 12px; font-size:13.5px; } }
 </style>
 <link rel="stylesheet" href="css/linence-ui.css?v=6">
+<link rel="stylesheet" href="css/rutas-cliente.css?v=1">
 </head>
 <body>
 
@@ -132,7 +133,7 @@
       <div>
         <h1 class="cat-title" id="editorClienteNombre">—</h1>
         <p class="subtitulo" id="editorFolioVersion">Sin cotización aún</p>
-        <a href="#" id="editorLinkCrm" style="display:none; font-size:13px; font-weight:500; color:#8a6a12; text-decoration:none;">Ver tarjeta en CRM ↗</a>
+        <nav class="rutas-cliente" id="rutasCliente"></nav>
       </div>
     </header>
 
@@ -519,7 +520,7 @@
 
 <div id="cotToast"></div>
 
-<script type="module" src="js/cotizaciones.js?v=40"></script>
+<script type="module" src="js/cotizaciones.js?v=20261216a"></script>
 <script type="module" src="js/campanita.js?v=20261017a"></script>
 </body>
 </html>

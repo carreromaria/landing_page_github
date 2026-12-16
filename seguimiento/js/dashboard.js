@@ -1,3 +1,4 @@
+import { pintarRutas } from './rutas-cliente.js?v=1';
 // ============================================================
 // LINENCE — Seguimiento de Proyectos
 // Controlador de dashboard.html
@@ -808,12 +809,9 @@ function renderDetalle(p, historial) {
 
   const enlace = `${window.location.origin}/seguimiento/proyecto.html?codigo=${encodeURIComponent(p.codigo)}&token=${encodeURIComponent(p.token || '')}`;
   document.getElementById('detalleEnlaceCliente').href = enlace;
-  // Acceso directo a los documentos de este proyecto (abre Documentación con él ya cargado)
-  document.getElementById('detalleEnlaceDocumentacion').href = `documentacion.html?codigo=${encodeURIComponent(p.codigo)}`;
-  // Viaja directo a la tarjeta de este cliente en el CRM (solo si el proyecto nació de un lead)
-  const enlaceCrm = document.getElementById('detalleEnlaceCrm');
-  enlaceCrm.style.display = p.leadOrigenId ? '' : 'none';
-  enlaceCrm.href = p.leadOrigenId ? `crm.html?lead=${encodeURIComponent(p.leadOrigenId)}` : '#';
+  pintarRutas(document.getElementById('rutasCliente'), {
+    actual: 'proyecto', codigo: p.codigo, leadId: p.leadOrigenId
+  });
 
   const etapaActualNombre = (ETAPAS[p.etapaActualIndex] ?? ETAPAS[0]).nombre;
   const direccionTextoDetalle = (p.direccion && typeof p.direccion === 'object')
@@ -1422,3 +1420,25 @@ document.getElementById('btnConfirmarEliminacion').addEventListener('click', asy
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 })();
+
+// ---- Texto de cierre para enviar al cliente ----
+document.getElementById('btnCopiarCierre').addEventListener('click', async () => {
+  const nombre = document.getElementById('detalleCliente').textContent.trim().split(/\s+/)[0].toLowerCase();
+  const cliente = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  const proyecto = document.getElementById('detalleTipo').textContent.trim().toLowerCase();
+  const texto = [
+    `¡Muchas gracias, ${cliente}! 🤝✨`,
+    `Gracias por confiar en nosotros para la instalación de tu proyecto: ${proyecto}. Nos alegra mucho saber que el resultado te ha gustado.`,
+    'Si más adelante necesitas algo, no dudes en contactarnos. ¡Que disfrutes tu espacio renovado!',
+    '¿Nos regalas un minuto para dejar tu opinión de 5 estrellas en nuestro perfil? Nos ayuda muchísimo a seguir creciendo ⭐',
+    'https://maps.app.goo.gl/zzpABfmMkjEqxmYE7?g_st=iw',
+    '¡Muchas gracias de nuevo! 👋'
+  ].join('\n\n');
+  try {
+    await navigator.clipboard.writeText(texto);
+    mostrarToast('Texto de cierre copiado.');
+  } catch (err) {
+    console.error(err);
+    mostrarToast('No se pudo copiar el texto.', 'error');
+  }
+});

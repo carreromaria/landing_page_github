@@ -1,3 +1,4 @@
+import { pintarRutas } from './rutas-cliente.js?v=1';
 // ============================================================
 // LINENCE — Documentación
 // Controlador de documentacion.html
@@ -636,10 +637,9 @@ function mostrarResultadoCliente(p) {
   document.getElementById('docClienteNombre').textContent = tituloCase(p.cliente) || 'Sin nombre';
   document.getElementById('docClienteMeta').textContent =
     `${p.codigo || '—'} · ${p.tipoProyecto || 'Sin tipo'} · RUT ${formatearRutVisible(p.rut)}`;
-  // Enlace directo a la tarjeta de este cliente en el CRM (si el proyecto nació de un lead)
-  const linkCrm = document.getElementById('docLinkCrm');
-  linkCrm.style.display = p.leadOrigenId ? '' : 'none';
-  linkCrm.href = p.leadOrigenId ? `crm.html?lead=${encodeURIComponent(p.leadOrigenId)}` : '#';
+  pintarRutas(document.getElementById('rutasCliente'), {
+    actual: 'documentacion', codigo: p.codigo, leadId: p.leadOrigenId
+  });
   document.getElementById('docClienteResultado').classList.add('visible');
 }
 

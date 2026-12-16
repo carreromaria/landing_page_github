@@ -1,3 +1,4 @@
+import { pintarRutas } from './rutas-cliente.js?v=1';
 // ===== LINENCE · Módulo Despiece =====
 import { observarSesionStaff, cerrarSesion } from './auth.js';
 import { listarTiposProyectoActivos, listarServiciosActivos, obtenerProyecto, listarUsuariosStaff, obtenerDespiece, buscarDespiecePorLead, guardarDespiece as fsGuardar, marcarAvanceDespiece, listarDespiecesAsignados, obtenerLead } from './firestore.js';
@@ -339,12 +340,11 @@ function pintarBandejas() {
   $('dpBandejas').innerHTML = html + (m.divisiones.length ? `<small class="dp-nota">Espacio libre superior: ${cm(Math.max(libre, 0))} cm · cada división es el espacio libre bajo su bandeja.</small>` : '');
 }
 function enlaces() {
-  const a = [];
-  if (D.codigo) a.push(`<a href="dashboard.html?codigo=${encodeURIComponent(D.codigo)}">Proyecto</a>`);
-  if (D.leadOrigenId) a.push(`<a href="crm.html?lead=${encodeURIComponent(D.leadOrigenId)}">Lead</a>`);
-  if (D.codigo) a.push(`<a href="documentacion.html?codigo=${encodeURIComponent(D.codigo)}">Documentación</a>`);
-  if (D.codigo) a.push(`<a href="inventario.html?proyecto=${encodeURIComponent(D.codigo)}#proyecto">Material</a>`);
-  $('dpEnlaces').innerHTML = MODO_TALLER ? '' : a.join('');
+  if (MODO_TALLER) $('dpEnlaces').innerHTML = '';
+  else {
+    pintarRutas($('dpEnlaces'), { actual: 'despiece', codigo: D.codigo, leadId: D.leadOrigenId });
+    if (D.codigo) $('dpEnlaces').insertAdjacentHTML('beforeend', `<a href="inventario.html?proyecto=${encodeURIComponent(D.codigo)}#proyecto">Material</a>`);
+  }
   $('btnWsp').href = 'https://wa.me/?text=' + encodeURIComponent(`Despiece ${D.nombre || ''} ${D.codigo || ''}: ${location.href}`);
 }
 const refrescar = () => { pintarHoja(); enlaces(); };

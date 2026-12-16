@@ -1,3 +1,4 @@
+import { pintarRutas } from './rutas-cliente.js?v=1';
 // ============================================================
 // LINENCE — Cotizaciones
 // Lógica de cotizaciones.html (lista + editor)
@@ -529,10 +530,9 @@ async function inicializarEditor() {
     return;
   }
   editorClienteNombre.textContent = leadActual.nombre || '—';
-  // Enlace directo a la tarjeta de este cliente en el CRM
-  const linkCrmEditor = document.getElementById('editorLinkCrm');
-  linkCrmEditor.href = `crm.html?lead=${encodeURIComponent(leadId)}`;
-  linkCrmEditor.style.display = '';
+  pintarRutas(document.getElementById('rutasCliente'), {
+    actual: 'cotizacion', codigo: leadActual.proyectoVinculado, leadId, rut: leadActual.rut
+  });
 
   mejorarSelect('#cotMcPlantilla');
   const plantillaDetectada = plantillaPorTipoProyecto(leadActual.tipoProyecto);
