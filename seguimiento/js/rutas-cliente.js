@@ -13,6 +13,6 @@ export function pintarRutas(contenedor, { actual, codigo, leadId, rut }) {
   ];
   contenedor.innerHTML = rutas
     .filter(([clave, , url]) => clave !== actual && url)
-    .map(([, texto, url]) => `<a href="${url}">${texto}</a>`)
+    .map(([, texto, url]) => `<a href="${url}">${texto} ↗</a>`)
     .join('');
 }

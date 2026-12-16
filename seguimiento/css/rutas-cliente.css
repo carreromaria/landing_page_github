@@ -1,7 +1,7 @@
-.rutas-cliente{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin:12px 0 18px}
+.rutas-cliente{display:flex;flex-wrap:wrap;gap:8px 18px;width:100%;margin:10px 0 18px}
 .rutas-cliente:empty{display:none}
-.rutas-cliente a{padding:8px 16px;border:1px solid var(--gold-line);border-radius:999px;background:#fff;color:var(--ink);font-size:13px;font-weight:500;text-decoration:none}
-.rutas-cliente a:hover{background:#f5efe3;border-color:var(--gold)}
+.rutas-cliente a{font-size:13px;font-weight:500;color:#8a6a12;text-decoration:none}
+.rutas-cliente a:hover{text-decoration:underline}
 .acciones-cliente{display:flex;flex-wrap:wrap;gap:10px;width:100%}
 .acciones-cliente a,.acciones-cliente button{padding:11px 18px;border-radius:8px;font:500 13px 'Poppins',sans-serif;text-align:center;text-decoration:none;cursor:pointer}
 .accion-vista{background:var(--ink);border:1px solid var(--ink);color:var(--gold)}

@@ -1,4 +1,4 @@
-import { pintarRutas } from './rutas-cliente.js?v=1';
+import { pintarRutas } from './rutas-cliente.js?v=2';
 // ===== LINENCE · Módulo Despiece =====
 import { observarSesionStaff, cerrarSesion } from './auth.js';
 import { listarTiposProyectoActivos, listarServiciosActivos, obtenerProyecto, listarUsuariosStaff, obtenerDespiece, buscarDespiecePorLead, guardarDespiece as fsGuardar, marcarAvanceDespiece, listarDespiecesAsignados, obtenerLead } from './firestore.js';
@@ -343,7 +343,7 @@ function enlaces() {
   if (MODO_TALLER) $('dpEnlaces').innerHTML = '';
   else {
     pintarRutas($('dpEnlaces'), { actual: 'despiece', codigo: D.codigo, leadId: D.leadOrigenId });
-    if (D.codigo) $('dpEnlaces').insertAdjacentHTML('beforeend', `<a href="inventario.html?proyecto=${encodeURIComponent(D.codigo)}#proyecto">Material</a>`);
+    if (D.codigo) $('dpEnlaces').insertAdjacentHTML('beforeend', `<a href="inventario.html?proyecto=${encodeURIComponent(D.codigo)}#proyecto">Material ↗</a>`);
   }
   $('btnWsp').href = 'https://wa.me/?text=' + encodeURIComponent(`Despiece ${D.nombre || ''} ${D.codigo || ''}: ${location.href}`);
 }

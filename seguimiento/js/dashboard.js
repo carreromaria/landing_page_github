@@ -1,4 +1,4 @@
-import { pintarRutas } from './rutas-cliente.js?v=1';
+import { pintarRutas } from './rutas-cliente.js?v=2';
 // ============================================================
 // LINENCE — Seguimiento de Proyectos
 // Controlador de dashboard.html
