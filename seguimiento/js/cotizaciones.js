@@ -608,8 +608,14 @@ async function cargarCotizacionVigente() {
     const descBase = String(base?.descripcionOpcion || '').trim();
     cotDescripcionOpcion.value = descBase && !/-\s*COPIA$/i.test(descBase) ? `${descBase} - COPIA` : descBase;
   }
-  // El texto del nombre del PDF es de ESTA opción: una opción nueva (copia de otra) parte vacía para no repetir el nombre.
-  cotTextoArchivo.value = fraseMinusculas(vigenteActual?.textoArchivo || '');
+  // El texto del nombre del PDF es de ESTA opción. Una opción nueva copia el de la opción base
+  // y le agrega "- copia" para diferenciar el archivo (sin repetirlo si ya termina así).
+  if (vigenteActual) {
+    cotTextoArchivo.value = fraseMinusculas(vigenteActual.textoArchivo || '');
+  } else {
+    const textoBase = fraseMinusculas(base?.textoArchivo || '').trim();
+    cotTextoArchivo.value = textoBase && !/-\s*copia$/i.test(textoBase) ? `${textoBase} - copia` : textoBase;
+  }
 
   if (vigenteActual) {
     editorFolioVersion.textContent = `Opción ${opcionActual} · ${vigenteActual.numero} · versión ${vigenteActual.version}`;
