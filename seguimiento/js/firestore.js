@@ -892,6 +892,16 @@ export async function actualizarSeleccionPlantillaDescripcion(id, seleccionIds) 
 }
 
 /**
+ * Ítems predeterminados de la tabla de cotización por tipo de proyecto (categoría 'plantillasItems'
+ * de la misma colección, sin reglas nuevas). Un documento por tipo:
+ *   { categoria:'plantillasItems', nombre:<tipo, ej. 'cocina'>, items:[{ codigo, descripcion }] }
+ */
+export async function actualizarItemsPlantilla(id, items) {
+  const ref = doc(db, "catalogoDescripcion", id);
+  await updateDoc(ref, { items, actualizadoEn: serverTimestamp() });
+}
+
+/**
  * Predeterminados de "Notas y materiales" (listas de compras / notas) por tipo de proyecto.
  * Viven en la misma colección del catálogo (categoría 'plantillasMateriales'), así no hace
  * falta publicar reglas nuevas en Firebase. Un documento por tipo:

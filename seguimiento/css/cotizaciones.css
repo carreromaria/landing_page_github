@@ -986,3 +986,9 @@ body { overflow-x: visible; }
 
 /* Celdas de montos: caben cifras de hasta 9 dígitos sin cortarse */
 #cotDescuento, #cotRegistroCta, #cotAbonoRecibido { width: 160px !important; max-width: 55%; flex-shrink: 0; }
+
+/* Ítems predeterminados por tipo de proyecto */
+.cot-items-predeterminados{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 18px}
+.cot-items-pred-titulo{width:100%;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a7a5a}
+.cot-items-predeterminados select{padding:9px 12px;border:1px solid var(--gold-line);border-radius:8px;background:#fff;font:inherit}
+.cot-items-predeterminados .btn-secundario{font-size:13px}

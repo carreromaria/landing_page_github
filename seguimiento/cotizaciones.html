@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/crm.css?v=8">
 <link rel="stylesheet" href="css/dropdown-linence.css?v=2">
 <link rel="stylesheet" href="css/pdf-documentos.css?v=13">
-<link rel="stylesheet" href="css/cotizaciones.css?v=20261216d">
+<link rel="stylesheet" href="css/cotizaciones.css?v=20261216h">
 <link rel="stylesheet" href="css/catalogo-servicios.css?v=4">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
@@ -207,6 +207,12 @@
     <div class="cot-tabla-acciones">
       <button type="button" class="btn-secundario" id="btnAgregarItemCotizacion">+ Agregar servicio</button>
       <button type="button" class="cot-btn-nuevo-codigo" id="btnNuevoCodigoDesdeAqui">+ Nuevo producto o servicio</button>
+    </div>
+    <div class="cot-items-predeterminados">
+      <span class="cot-items-pred-titulo">Ítems predeterminados</span>
+      <select id="cotItemsTipo"></select>
+      <button type="button" class="btn-secundario" id="btnCargarItemsTipo">Cargar ítems</button>
+      <button type="button" class="btn-secundario" id="btnGuardarItemsTipo">Guardar ítems actuales como predeterminados</button>
     </div>
 
     <!-- Observaciones de la cotización: puntos opcionales; sin puntos, el cuadro no aparece en el PDF -->
@@ -528,7 +534,7 @@
 
 <div id="cotToast"></div>
 
-<script type="module" src="js/cotizaciones.js?v=20261216g"></script>
-<script type="module" src="js/campanita.js?v=20261216g"></script>
+<script type="module" src="js/cotizaciones.js?v=20261216h"></script>
+<script type="module" src="js/campanita.js?v=20261216h"></script>
 </body>
 </html>

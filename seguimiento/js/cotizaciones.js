@@ -21,7 +21,7 @@ import {
   escucharCotizacionesVigentes, crearServicioCatalogo,
   listarCatalogoDescripcion, crearOpcionCatalogoDescripcion,
   renombrarOpcionCatalogoDescripcion, cambiarEstadoOpcionCatalogoDescripcion,
-  actualizarPlantillaDescripcion, actualizarSeleccionPlantillaDescripcion,
+  actualizarPlantillaDescripcion, actualizarSeleccionPlantillaDescripcion, actualizarItemsPlantilla,
   listarUsuariosStaff, sincronizarFechaInstalacionProyecto
 } from './firestore.js?v=20261216f';
 import { mejorarSelect } from './components/dropdown-linence.js';
@@ -839,6 +839,92 @@ function actualizarTotalFila(rowId) {
 
 document.getElementById('btnAgregarItemCotizacion').addEventListener('click', () => {
   agregarFilaCotizacion();
+});
+
+// ---------- Ítems predeterminados por tipo de proyecto ----------
+// Un botón carga de una vez los ítems típicos (ej. cocina: muebles, torres, servicio completo…).
+// "Guardar ítems actuales" deja la tabla tal como está como predeterminada de ese tipo.
+const selItemsTipo = document.getElementById('cotItemsTipo');
+const btnCargarItemsTipo = document.getElementById('btnCargarItemsTipo');
+const btnGuardarItemsTipo = document.getElementById('btnGuardarItemsTipo');
+const selMcPlantilla = document.getElementById('cotMcPlantilla');
+
+selItemsTipo.innerHTML = selMcPlantilla.innerHTML;
+selItemsTipo.value = selMcPlantilla.value;
+selMcPlantilla.addEventListener('change', () => { selItemsTipo.value = selMcPlantilla.value; actualizarTextoBotonItems(); });
+selItemsTipo.addEventListener('change', actualizarTextoBotonItems);
+const etiquetaTipoItems = () => selItemsTipo.options[selItemsTipo.selectedIndex]?.text || 'Cocina';
+function actualizarTextoBotonItems() {
+  btnCargarItemsTipo.textContent = `Cargar ítems de ${etiquetaTipoItems()}`;
+}
+actualizarTextoBotonItems();
+
+const docItemsPlantilla = (tipo) =>
+  catalogoDescripcionTodo.find(o => o.categoria === 'plantillasItems' && o.nombre === tipo);
+
+/** Cocina sin plantilla guardada: se arma con los servicios que ya existen en el catálogo. */
+function itemsInicialesCocina() {
+  const porCodigo = ['COC-001', 'COC-009', 'COC-005', 'SER-009'];
+  const porNombre = [/despensa/i, /pen[ií]nsula/i, /\bisla\b/i];
+  const encontrados = [];
+  porCodigo.forEach(c => { const s = serviciosCatalogo.find(x => x.codigo === c); if (s) encontrados.push(s); });
+  porNombre.forEach(re => { const s = serviciosCatalogo.find(x => re.test(x.nombre) && !encontrados.includes(x)); if (s) encontrados.push(s); });
+  return encontrados.map(s => ({ codigo: s.codigo, descripcion: s.nombre }));
+}
+
+function filasActualesConCodigo() {
+  return [...cotizacionItemsBody.querySelectorAll('tr')].map(tr => ({
+    tr,
+    codigo: tr.querySelector('.cot-item-codigo')?.value || '',
+    descripcion: tr.querySelector('.cot-item-descripcion')?.value.trim() || ''
+  }));
+}
+
+btnCargarItemsTipo.addEventListener('click', () => {
+  const tipo = selItemsTipo.value;
+  const guardada = docItemsPlantilla(tipo);
+  const items = guardada ? (guardada.items || []) : (tipo === 'cocina' ? itemsInicialesCocina() : []);
+  if (!items.length) {
+    mostrarToast(`Aún no hay ítems para ${etiquetaTipoItems()}. Arma la tabla y usa "Guardar ítems actuales como predeterminados".`, 'info', 7000);
+    return;
+  }
+  // Se quitan las filas totalmente vacías y no se repiten los códigos que ya están en la tabla.
+  filasActualesConCodigo().forEach(({ tr, codigo, descripcion }) => {
+    const vacia = !codigo && !descripcion && !tr.querySelector('.cot-item-cantidad')?.value && !tr.querySelector('.cot-item-valor-unitario-input')?.value;
+    if (vacia) tr.remove();
+  });
+  const yaEstan = new Set(filasActualesConCodigo().map(f => f.codigo).filter(Boolean));
+  const nuevos = items.filter(i => !yaEstan.has(i.codigo));
+  nuevos.forEach(i => agregarFilaCotizacion(i));
+  if (!cotizacionItemsBody.querySelector('tr')) agregarFilaCotizacion();
+  actualizarBotonesOrden();
+  recalcularCotizacion();
+  mostrarToast(nuevos.length
+    ? `Se agregaron ${nuevos.length} ítems de ${etiquetaTipoItems()}. Completa cantidades y valores.`
+    : 'Todos esos ítems ya estaban en la tabla.', nuevos.length ? 'ok' : 'info', 4500);
+});
+
+btnGuardarItemsTipo.addEventListener('click', async () => {
+  const tipo = selItemsTipo.value;
+  const items = filasActualesConCodigo().filter(f => f.codigo).map(f => ({ codigo: f.codigo, descripcion: f.descripcion }));
+  if (!items.length) {
+    mostrarToast('Agrega primero los ítems que quieres dejar como predeterminados.', 'info');
+    return;
+  }
+  const propia = docItemsPlantilla(tipo);
+  if (!window.confirm(`${propia ? 'Esto reemplaza los' : 'Se guardarán estos'} ${items.length} ítems predeterminados de ${etiquetaTipoItems()}. Se guardan solo códigos y descripciones, sin cantidades ni valores. ¿Continuar?`)) return;
+  btnGuardarItemsTipo.disabled = true;
+  try {
+    if (propia) await actualizarItemsPlantilla(propia.id, items);
+    else await crearOpcionCatalogoDescripcion({ categoria: 'plantillasItems', nombre: tipo, items });
+    await recargarCatalogoDescripcion();
+    mostrarToast(`Guardado: ${items.length} ítems predeterminados de ${etiquetaTipoItems()}.`);
+  } catch (err) {
+    console.error(err);
+    mostrarToast(err?.code === 'permission-denied' ? 'No tienes permiso para guardar predeterminados.' : 'No se pudo guardar. Intenta de nuevo.', 'error', 5000);
+  } finally {
+    btnGuardarItemsTipo.disabled = false;
+  }
 });
 
 cotizacionItemsBody.addEventListener('click', (e) => {
