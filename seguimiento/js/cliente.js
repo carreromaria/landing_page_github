@@ -7,7 +7,7 @@
 // coincide, muestra un estado de error — nunca datos ajenos.
 
 import { ETAPAS, calcularPorcentaje } from './etapas.js?v=2';
-import { obtenerVistaCliente } from './firestore.js?v=20261216f';
+import { obtenerVistaCliente } from './firestore.js?v=20261216k';
 import { getQueryParams, formatearFecha } from './utils.js';
 import { formatearDireccion } from './regiones-comunas.js';
 

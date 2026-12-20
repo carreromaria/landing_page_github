@@ -8,7 +8,7 @@
 import {
   listarServiciosCatalogo, crearServicioCatalogo,
   actualizarServicioCatalogo, cambiarEstadoServicioCatalogo
-} from './firestore.js?v=20261216f';
+} from './firestore.js?v=20261216k';
 
 // ---------- Estado ----------
 

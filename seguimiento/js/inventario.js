@@ -6,7 +6,7 @@
 // Pestañas en el hash de la URL: #productos #existencias #tarjeta #ajuste.
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv, importarProductosInv, obtenerProyecto } from './firestore.js?v=20261216f';
+import { listarProductosInv, guardarProductoInv, listarBodegasInv, listarGuiasAjusteInv, crearGuiaAjusteInv, anularGuiaAjusteInv, importarProductosInv, obtenerProyecto } from './firestore.js?v=20261216k';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

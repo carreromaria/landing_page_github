@@ -18,13 +18,12 @@ import {
   escucharEventosAbiertos, fijarLead, guardarListasMaterialesLead, fechaISOaDateLocal,
   obtenerPlantillaMateriales, guardarPlantillaMateriales,
   compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead,
-  guardarEnlaceComprasLead, obtenerFechaInstalacionLead
-} from './firestore.js?v=20261216f';
+  guardarEnlaceComprasLead, obtenerFechaInstalacionLead, actualizarNota } from './firestore.js?v=20261216k';
 import { generarToken } from './utils.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { crearNotasMateriales } from './notas-materiales.js?v=11';
+import { crearNotasMateriales } from './notas-materiales.js?v=12';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 import { TIPOS_ACTIVIDAD, estaAbierto, hoyStr, formatoFechaCorta } from './agenda-motor.js';
 
@@ -638,9 +637,22 @@ btnPlegarDatos.addEventListener('click', () => {
 });
 
 // ---------- Notas y materiales (solo leads Ganados) ----------
+// Las secciones que nacieron en la sección Notas (origenNotaId) se reflejan de vuelta allá.
+async function guardarListasYSincronizarNotas(idLead, listas) {
+  await guardarListasMaterialesLead(idLead, listas);
+  for (const s of listas.filter(x => x.origenNotaId)) {
+    try {
+      const cambios = s.tipo === 'compra'
+        ? { titulo: s.titulo, items: s.items.map(i => ({ id: i.id, t: i.texto, ok: !!i.hecho, c: i.cantidad || '' })) }
+        : { titulo: s.titulo, texto: s.items.map(i => i.texto).filter(Boolean).join('\n') };
+      await actualizarNota(s.origenNotaId, cambios);
+    } catch (err) { console.error('No pudimos reflejar la sección en Notas:', err); }
+  }
+}
+
 const notasMateriales = crearNotasMateriales({
   contenedor: document.getElementById('notasMaterialesContenedor'),
-  guardar: guardarListasMaterialesLead,
+  guardar: guardarListasYSincronizarNotas,
   obtenerPredeterminado: obtenerPlantillaMateriales,
   guardarPredeterminado: guardarPlantillaMateriales,
   compartirLista: compartirListaCompras,

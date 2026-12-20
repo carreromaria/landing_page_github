@@ -23,7 +23,7 @@ import {
   renombrarOpcionCatalogoDescripcion, cambiarEstadoOpcionCatalogoDescripcion,
   actualizarPlantillaDescripcion, actualizarSeleccionPlantillaDescripcion, actualizarItemsPlantilla,
   listarUsuariosStaff, sincronizarFechaInstalacionProyecto
-} from './firestore.js?v=20261216f';
+} from './firestore.js?v=20261216k';
 import { mejorarSelect } from './components/dropdown-linence.js';
 // El diseño de los documentos CT y DC vive en un solo archivo compartido
 // con el módulo Documentación (js/documentos-cotizacion.js).

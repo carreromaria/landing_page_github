@@ -11,7 +11,7 @@ import {
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { obtenerUsuarioStaff } from './firestore.js?v=20261216f';
+import { obtenerUsuarioStaff } from './firestore.js?v=20261216k';
 import { iniciarControlInactividad } from './inactividad.js';
 
 /**

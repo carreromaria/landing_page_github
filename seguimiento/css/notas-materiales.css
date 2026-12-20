@@ -297,3 +297,10 @@
 @media (max-width: 640px) {
   #notasMaterialesContenedor.nm-colapsado .nm-cuerpo { display: none; }
 }
+
+/* Plegar cada sección: queda a la vista solo la cabecera (título y contador) */
+.nm-plegar-nota{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(214,165,44,.45);border-radius:999px;background:transparent;color:var(--gold);cursor:pointer}
+.nm-nota-nota .nm-plegar-nota{border-color:rgba(20,18,19,.3);color:var(--ink)}
+.nm-plegar-nota svg{transition:transform .2s}
+.nm-nota-plegada .nm-plegar-nota svg{transform:rotate(-90deg)}
+.nm-nota-plegada > .nm-cuerpo{display:none}

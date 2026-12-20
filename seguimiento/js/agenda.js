@@ -15,7 +15,7 @@ import {
   escucharVehiculos, crearVehiculo, actualizarVehiculo, registrarKilometraje,
   escucharMantencionesVehiculo, escucharGastosVehiculo, crearGastoVehiculo, registrarMantencionVehiculo,
   escucharConfigAgenda, guardarConfigAgenda
-} from './firestore.js?v=20261216f';
+} from './firestore.js?v=20261216k';
 import { formatearDireccion } from './regiones-comunas.js';
 import * as M from './agenda-motor.js';
 

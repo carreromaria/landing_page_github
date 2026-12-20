@@ -5,7 +5,7 @@
 // Si el lead/proyecto ya tenía un tipo que después se desactivó,
 // igual aparece (marcado como inactivo) para no perder su valor.
 
-import { listarTiposProyecto } from './firestore.js?v=20261216f';
+import { listarTiposProyecto } from './firestore.js?v=20261216k';
 
 const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

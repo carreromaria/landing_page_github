@@ -4,7 +4,7 @@
 // ============================================================
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { listarNotas, crearNota, actualizarNota } from './firestore.js?v=20261216f';
+import { listarNotas, crearNota, actualizarNota, listarLeads, obtenerLead, guardarListasMaterialesLead } from './firestore.js?v=20261216k';
 
 const $ = (id) => document.getElementById(id);
 const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,6 +15,10 @@ let filtro = 'todas';
 let staffNombre = '';
 let editandoId = null;
 let tipoEditor = 'rapida';
+let leadsGanados = [];
+
+const nuevoId = () => (window.crypto?.randomUUID ? crypto.randomUUID().slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+const aMayus = (t) => String(t ?? '').toLocaleUpperCase('es-CL');
 
 // ---------- Sesión y sidebar ----------
 const dashTopbarMobile = $('dashTopbarMobile');
@@ -54,8 +58,58 @@ async function cargar() {
     $('ntCargando').textContent = 'No se pudieron cargar las notas.';
     return;
   }
+  notas.forEach(n => (n.items || []).forEach(i => { if (!i.id) i.id = nuevoId(); }));
   $('ntCargando').style.display = 'none';
   pintar();
+  try {
+    leadsGanados = (await listarLeads())
+      .filter(l => l.etapa === 'Ganado' && l.proyectoVinculado)
+      .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+    $('ntLead').innerHTML = '<option value="">Sin vincular</option>' +
+      leadsGanados.map(l => `<option value="${escapar(l.id)}">${escapar(l.proyectoVinculado)} · ${escapar(l.nombre)}</option>`).join('');
+  } catch (err) { console.error('No pudimos cargar los clientes:', err); }
+}
+
+// ---------- Vínculo con el cliente (sección Notas y materiales del CRM) ----------
+/** Crea o actualiza en el cliente la sección que corresponde a esta nota. */
+async function sincronizarConCliente(n) {
+  if (!n.leadId) return;
+  const lead = await obtenerLead(n.leadId);
+  if (!lead) return;
+  const listas = Array.isArray(lead.listasMateriales) ? [...lead.listasMateriales] : [];
+  const previa = listas.find(s => s.origenNotaId === n.id);
+  const ahora = new Date().toISOString();
+  const esCompra = n.tipo === 'compras';
+  const items = esCompra
+    ? (n.items || []).map(i => ({ id: i.id || nuevoId(), texto: i.t, cantidad: i.c || '', hecho: !!i.ok }))
+    : String(n.texto || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => {
+        const igual = previa?.items?.find(x => x.texto === t);
+        return { id: igual?.id || nuevoId(), texto: t, cantidad: '', hecho: !!igual?.hecho };
+      });
+  const seccion = {
+    ...(previa || {}),
+    id: previa?.id || nuevoId(),
+    titulo: aMayus(n.titulo || (esCompra ? 'COMPRAS' : String(n.texto || 'NOTA').split('\n')[0].slice(0, 60))),
+    tipo: esCompra ? 'compra' : 'nota',
+    items,
+    creadaEn: previa?.creadaEn || ahora,
+    actualizadaEn: ahora,
+    origenNotaId: n.id
+  };
+  if (previa) listas[listas.indexOf(previa)] = seccion; else listas.push(seccion);
+  await guardarListasMaterialesLead(n.leadId, listas);
+}
+
+/** Si la nota se desvincula o cambia de cliente, la sección del cliente anterior queda como suya (sin vínculo). */
+async function soltarDeCliente(leadIdAnterior, notaId) {
+  const lead = await obtenerLead(leadIdAnterior);
+  if (!lead) return;
+  const listas = (lead.listasMateriales || []).map(s => {
+    if (s.origenNotaId !== notaId) return s;
+    const { origenNotaId, ...resto } = s;
+    return resto;
+  });
+  await guardarListasMaterialesLead(leadIdAnterior, listas);
 }
 
 const ms = (n) => (n?.actualizadoEn?.toMillis?.() ?? n?.creadoEn?.toMillis?.() ?? Date.now());
@@ -66,7 +120,7 @@ function notasVisibles() {
   return notas
     .filter(n => filtro === 'archivadas' ? n.archivada : !n.archivada)
     .filter(n => ['todas', 'archivadas'].includes(filtro) || n.tipo === filtro)
-    .filter(n => !q || [n.titulo, n.texto, n.proyecto, ...(n.items || []).map(i => i.t)].join(' ').toLowerCase().includes(q))
+    .filter(n => !q || [n.titulo, n.texto, n.proyecto, n.clienteNombre, ...(n.items || []).map(i => i.t)].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.fijada === true) - (a.fijada === true) || ms(b) - ms(a));
 }
 
@@ -78,13 +132,13 @@ function pintar() {
     const hechos = items.filter(i => i.ok).length;
     const cuerpo = n.tipo === 'compras'
       ? `<div class="nt-prog">${hechos} de ${items.length} comprados</div>
-         <ul class="nt-items">${items.map((i, k) => `<li class="${i.ok ? 'hecho' : ''}"><label><input type="checkbox" data-nota="${n.id}" data-k="${k}" ${i.ok ? 'checked' : ''}><span>${escapar(i.t)}</span></label></li>`).join('')}</ul>`
+         <ul class="nt-items">${items.map((i, k) => `<li class="${i.ok ? 'hecho' : ''}"><label><input type="checkbox" data-nota="${n.id}" data-k="${k}" ${i.ok ? 'checked' : ''}><span>${i.c ? escapar(i.c) + ' · ' : ''}${escapar(i.t)}</span></label></li>`).join('')}</ul>`
       : `<p class="nt-texto">${escapar(n.texto)}</p>`;
     return `<article class="nt-card ${n.fijada ? 'fijada' : ''}" data-id="${n.id}">
       <div class="nt-card-cab">
         <span class="nt-badge ${n.tipo}">${NOMBRE_TIPO[n.tipo] || 'Nota'}</span>
         ${n.fijada ? '<span title="Fijada">📌</span>' : ''}
-        ${n.proyecto ? `<span class="nt-proy">${escapar(n.proyecto)}</span>` : ''}
+        ${n.leadId ? `<a class="nt-vinc" href="crm.html?lead=${encodeURIComponent(n.leadId)}">🔗 ${escapar(n.proyecto || '')} ${escapar(n.clienteNombre || '')} ↗</a>` : ''}
       </div>
       ${n.titulo ? `<h3 class="nt-titulo">${escapar(n.titulo)}</h3>` : ''}
       ${cuerpo}
@@ -119,7 +173,8 @@ $('formRapida').addEventListener('submit', async (e) => {
 
 async function guardarNueva(datos) {
   try {
-    await crearNota({ ...datos, autor: staffNombre });
+    const id = await crearNota({ ...datos, autor: staffNombre });
+    if (datos.leadId) await sincronizarConCliente({ ...datos, id });
     notas = await listarNotas();
     pintar();
     toast('Nota guardada.');
@@ -135,7 +190,7 @@ $('ntLista').addEventListener('change', async (e) => {
   const n = notas.find(x => x.id === chk.dataset.nota); if (!n) return;
   n.items[Number(chk.dataset.k)].ok = chk.checked;
   pintar();
-  try { await actualizarNota(n.id, { items: n.items }); }
+  try { await actualizarNota(n.id, { items: n.items }); await sincronizarConCliente(n); }
   catch (err) { console.error(err); toast('No se pudo guardar el cambio.', 'error'); }
 });
 
@@ -170,9 +225,11 @@ function fijarTipo(t) {
 }
 $('ntTipos').addEventListener('click', (e) => { const b = e.target.closest('.nt-chip'); if (b) fijarTipo(b.dataset.t); });
 
-function agregarFilaItem(texto = '') {
+function agregarFilaItem(texto = '', extra = {}) {
   const fila = document.createElement('div');
   fila.className = 'nt-item-fila';
+  if (extra.id) fila.dataset.id = extra.id;
+  if (extra.c) fila.dataset.c = extra.c;
   fila.innerHTML = `<input type="text" maxlength="120" value="${escapar(texto)}" placeholder="Ej. Bisagras cierre suave x20"><button type="button" aria-label="Quitar">✕</button>`;
   $('ntItems').appendChild(fila);
   return fila.querySelector('input');
@@ -198,9 +255,9 @@ function abrirEditor(n = null) {
   fijarTipo(n?.tipo || (['rapida', 'compras', 'empresa'].includes(filtro) ? filtro : 'rapida'));
   $('ntTitulo').value = n?.titulo || '';
   $('ntTexto').value = n?.texto || '';
-  $('ntProyecto').value = n?.proyecto || '';
+  $('ntLead').value = n?.leadId && leadsGanados.some(l => l.id === n.leadId) ? n.leadId : '';
   $('ntItems').innerHTML = '';
-  (n?.items?.length ? n.items : [{ t: '' }]).forEach(i => agregarFilaItem(i.t));
+  (n?.items?.length ? n.items : [{ t: '' }]).forEach(i => agregarFilaItem(i.t, i));
   $('ntModal').style.display = 'flex';
 }
 const cerrarEditor = () => { $('ntModal').style.display = 'none'; };
@@ -210,23 +267,33 @@ $('ntModal').addEventListener('click', (e) => { if (e.target === $('ntModal')) c
 
 $('btnGuardarNota').addEventListener('click', async () => {
   const titulo = $('ntTitulo').value.trim();
-  const proyecto = $('ntProyecto').value.trim().toUpperCase();
+  const leadElegido = leadsGanados.find(l => l.id === $('ntLead').value) || null;
+  const proyecto = leadElegido?.proyectoVinculado || '';
   const previos = editandoId ? notas.find(x => x.id === editandoId)?.items || [] : [];
   let items = [], texto = '';
   if (tipoEditor === 'compras') {
-    items = [...$('ntItems').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean)
-      .map(t => ({ t, ok: previos.some(p => p.t === t && p.ok) }));
+    items = [...$('ntItems').querySelectorAll('.nt-item-fila')]
+      .map(fila => ({ fila, t: fila.querySelector('input').value.trim() })).filter(x => x.t)
+      .map(({ fila, t }) => {
+        const id = fila.dataset.id || nuevoId();
+        return { id, t, c: fila.dataset.c || '', ok: previos.some(p => (p.id === id || p.t === t) && p.ok) };
+      });
     if (!items.length) { toast('Agrega al menos un ítem a la lista.', 'error'); return; }
   } else {
     texto = $('ntTexto').value.trim();
     if (!texto) { toast('Escribe la nota.', 'error'); return; }
   }
   if (tipoEditor !== 'rapida' && !titulo) { toast('Ponle un título a la nota.', 'error'); return; }
-  const datos = { tipo: tipoEditor, titulo, texto, items, proyecto };
+  const datos = { tipo: tipoEditor, titulo, texto, items, proyecto, leadId: leadElegido?.id || '', clienteNombre: leadElegido?.nombre || '' };
+  const leadAnterior = editandoId ? notas.find(x => x.id === editandoId)?.leadId || '' : '';
   $('btnGuardarNota').disabled = true;
   try {
-    if (editandoId) { await actualizarNota(editandoId, datos); notas = await listarNotas(); pintar(); toast('Nota actualizada.'); }
-    else await guardarNueva(datos);
+    if (editandoId) {
+      await actualizarNota(editandoId, datos);
+      if (leadAnterior && leadAnterior !== datos.leadId) await soltarDeCliente(leadAnterior, editandoId);
+      await sincronizarConCliente({ ...datos, id: editandoId });
+      notas = await listarNotas(); pintar(); toast('Nota actualizada.');
+    } else await guardarNueva(datos);
     cerrarEditor();
   } catch (err) {
     console.error(err);

@@ -15,7 +15,7 @@ import { observarSesionStaff, cerrarSesion } from './auth.js';
 import {
   buscarProyectosPorRut, obtenerProyecto, actualizarProyecto, obtenerCotizacionVigentePorLead, obtenerLead,
   listarCatalogoDescripcionActivo, listarUsuariosStaff, sincronizarFechaInstalacionProyecto
-} from './firestore.js?v=20261216f';
+} from './firestore.js?v=20261216k';
 import { mejorarSelect } from './components/dropdown-linence.js';
 import { ETAPAS } from './etapas.js?v=2';
 // Diseño de los documentos oficiales (CT, DC, encabezado y pie) e impresión:

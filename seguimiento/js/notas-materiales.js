@@ -95,6 +95,12 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   try { plegado = localStorage.getItem('crm.notasMaterialesPlegado') === '1'; } catch (_) { /* sin almacenamiento */ }
   let tokenTodas = null; // enlace único con TODAS las compras del cliente
   let listas = [];
+  // Plegado de cada sección: por defecto se pliegan las que ya están completas (todo tachado) y se dejan
+  // abiertas las que tienen ítems por completar. Lo que el usuario abre o cierra a mano se respeta.
+  const plegadaPorUsuario = new Map();
+  const seccionPlegada = (nota) => plegadaPorUsuario.has(nota.id)
+    ? plegadaPorUsuario.get(nota.id)
+    : (nota.items.length > 0 && nota.items.every(i => i.hecho));
   let temporizador = null;
   let hayPendiente = false;
 
@@ -168,7 +174,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       ? 'Dónde se compra (ej. Compras en Imperial)'
       : 'Título de la nota (ej. Notas del cliente)';
     return `
-      <div class="nm-nota ${esCompra ? 'nm-nota-compra' : 'nm-nota-nota'}" data-nota-id="${escapeHtml(nota.id)}">
+      <div class="nm-nota ${esCompra ? 'nm-nota-compra' : 'nm-nota-nota'}${seccionPlegada(nota) ? ' nm-nota-plegada' : ''}" data-nota-id="${escapeHtml(nota.id)}">
         <div class="nm-nota-cabecera">
           <span class="nm-orden" role="group" aria-label="Cambiar el orden de la sección">
             <button type="button" class="nm-mover" data-accion="subir-nota" aria-label="Subir sección"${indice === 0 ? ' disabled' : ''}>▲</button>
@@ -179,6 +185,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
                  value="${escapeHtml(nota.titulo)}" placeholder="${placeholderTitulo}"
                  aria-label="Título de la sección" autocomplete="off">
           <span class="nm-contador" aria-label="Ítems listos">${textoContador(nota)}</span>
+          <button type="button" class="nm-plegar-nota" data-accion="plegar-nota" aria-expanded="${!seccionPlegada(nota)}" aria-label="Mostrar u ocultar esta sección">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
           <button type="button" class="nm-nota-borrar" data-accion="borrar-nota" aria-label="Eliminar sección">Eliminar</button>
         </div>
         <div class="nm-cuerpo">
@@ -633,6 +642,14 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     const nota = buscarNota(boton);
     if (!nota) return;
 
+    if (accion === 'plegar-nota') {
+      const plegar = !seccionPlegada(nota);
+      plegadaPorUsuario.set(nota.id, plegar);
+      const el = boton.closest('.nm-nota');
+      el.classList.toggle('nm-nota-plegada', plegar);
+      boton.setAttribute('aria-expanded', String(!plegar));
+      return;
+    }
     if (accion === 'compartir-nota') { compartirNota(nota, boton); return; }
     if (accion === 'dejar-compartir') { dejarDeCompartir(nota); return; }
 

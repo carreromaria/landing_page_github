@@ -12,7 +12,7 @@ import {
   agregarFotoProyecto, quitarFotoProyecto, eliminarProyecto,
   listarUsuariosStaff, contarProyectosPorRut, buscarProyectoPorRut, buscarDireccionesPorRut,
   actualizarLead
-} from './firestore.js?v=20261216f';
+} from './firestore.js?v=20261216k';
 import { REGIONES_COMUNAS, comunasDeRegion, formatearDireccion } from './regiones-comunas.js';
 import { validarFoto, subirFoto, validarVideo, subirVideo, eliminarFotoStorage, eliminarTodasLasFotos } from './storage.js';
 import { notificarCambioEtapa } from './emailjs.js';

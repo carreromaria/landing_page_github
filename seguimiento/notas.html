@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/variables.css">
 <link rel="stylesheet" href="css/dashboard.css?v=2">
 <link rel="stylesheet" href="css/catalogo-servicios.css?v=4">
-<link rel="stylesheet" href="css/notas.css?v=1">
+<link rel="stylesheet" href="css/notas.css?v=2">
 <link rel="stylesheet" href="css/linence-ui.css?v=6">
 </head>
 <body>
@@ -107,8 +107,9 @@
       <button type="button" class="btn-secundario" id="btnAgregarItemNota">+ Agregar ítem</button>
       <p class="nt-opc">Tip: pega una lista con un ítem por línea y se separa sola.</p>
     </div>
-    <label>Proyecto <span class="nt-opc">(opcional, ej. LIN-00004)</span></label>
-    <input type="text" id="ntProyecto" maxlength="20" placeholder="LIN-00000">
+    <label>Cliente / proyecto <span class="nt-opc">(opcional)</span></label>
+    <select id="ntLead"><option value="">Sin vincular</option></select>
+    <p class="nt-opc">Si eliges un cliente, la nota aparece también en su sección «Notas y materiales» del CRM y se mantiene sincronizada.</p>
     <div class="nt-modal-acciones">
       <button type="button" class="btn-secundario" id="btnCancelarNota">Cancelar</button>
       <button type="button" class="btn-primario" id="btnGuardarNota">Guardar</button>
@@ -118,7 +119,7 @@
 
 <div id="catToast"></div>
 
-<script type="module" src="js/notas.js?v=1"></script>
-<script type="module" src="js/campanita.js?v=20261216f"></script>
+<script type="module" src="js/notas.js?v=20261216k"></script>
+<script type="module" src="js/campanita.js?v=20261216k"></script>
 </body>
 </html>

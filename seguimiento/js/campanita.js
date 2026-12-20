@@ -12,7 +12,7 @@
 
 import { auth } from './firebase-config.js';
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { obtenerUsuarioStaff, escucharEventosAbiertos, escucharVehiculos } from './firestore.js?v=20261216f';
+import { obtenerUsuarioStaff, escucharEventosAbiertos, escucharVehiculos } from './firestore.js?v=20261216k';
 import { alertasPendientes, hoyStr, CATEGORIAS, TIPOS_ACTIVIDAD, cuandoCorto, setVehiculos } from './agenda-motor.js';
 
 const ROJO = '#c14b32', NARANJA = '#d98a2b';
