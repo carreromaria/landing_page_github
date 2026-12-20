@@ -826,7 +826,7 @@ const ORDEN_CATEGORIAS_DESCRIPCION = ['materiales', 'herrajes', 'cubiertas', 'ac
 export async function listarCatalogoDescripcion() {
   const ref = collection(db, "catalogoDescripcion");
   const snap = await getDocs(ref);
-  const opciones = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const opciones = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(o => o.categoria !== 'notas');
   opciones.sort((a, b) => {
     const ordenCat = ORDEN_CATEGORIAS_DESCRIPCION.indexOf(a.categoria) - ORDEN_CATEGORIAS_DESCRIPCION.indexOf(b.categoria);
     if (ordenCat !== 0) return ordenCat;
@@ -1719,4 +1719,36 @@ export async function importarProductosInv(lista, uid) {
     }), { merge: true }));
     await batch.commit();
   }
+}
+
+// ============================================================
+// ---------- Notas de la empresa (notas.html) ----------
+// ============================================================
+// Viven en la colección catalogoDescripcion con categoría 'notas' (así no hacen falta reglas nuevas
+// en Firebase). Un documento por nota:
+//   { categoria:'notas', tipo:'rapida'|'compras'|'empresa', titulo, texto, items:[{ t, ok }],
+//     proyecto?, fijada, archivada, autor, creadoEn, actualizadoEn }
+export async function listarNotas() {
+  const q = query(collection(db, "catalogoDescripcion"), where("categoria", "==", "notas"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function crearNota(datos) {
+  const ref = doc(collection(db, "catalogoDescripcion"));
+  await setDoc(ref, {
+    ...datos,
+    categoria: "notas",
+    nombre: datos.titulo || "Nota",
+    activo: true,
+    fijada: false,
+    archivada: false,
+    creadoEn: serverTimestamp(),
+    actualizadoEn: serverTimestamp()
+  });
+  return ref.id;
+}
+
+export async function actualizarNota(id, cambios) {
+  await updateDoc(doc(db, "catalogoDescripcion", id), { ...cambios, actualizadoEn: serverTimestamp() });
 }
