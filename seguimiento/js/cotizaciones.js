@@ -1,4 +1,4 @@
-import { pintarRutas } from './rutas-cliente.js?v=2';
+import { pintarRutas } from './rutas-cliente.js?v=3';
 // ============================================================
 // LINENCE — Cotizaciones
 // Lógica de cotizaciones.html (lista + editor)

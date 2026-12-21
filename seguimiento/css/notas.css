@@ -37,3 +37,11 @@
 #catToast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);max-width:90vw;padding:11px 18px;border-radius:10px;background:#141213;color:var(--gold);font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:300}
 #catToast.visible{opacity:1;transform:translateX(-50%)}
 #catToast.error{background:#8c2f2f;color:#fff}
+
+/* Las tarjetas de pendientes son <button>: heredan nuestro color y tipografía (sin azul del navegador) */
+.nt-res{color:var(--ink);font-family:'Poppins',sans-serif;-webkit-appearance:none;appearance:none}
+.nt-res *{color:inherit;font-family:inherit}
+.nt-res-cab strong{text-transform:uppercase;letter-spacing:.02em}
+.nt-res-tipo.compra{color:var(--gold)}
+.nt-res-n{opacity:.7}
+.nt-panel .rutas-cliente{margin:14px 0 0}

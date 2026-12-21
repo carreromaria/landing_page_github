@@ -1,4 +1,4 @@
-import { pintarRutas } from './rutas-cliente.js?v=2';
+import { pintarRutas } from './rutas-cliente.js?v=3';
 // ===== LINENCE · Módulo Despiece =====
 import { observarSesionStaff, cerrarSesion } from './auth.js';
 import { listarTiposProyectoActivos, listarServiciosActivos, obtenerProyecto, listarUsuariosStaff, obtenerDespiece, buscarDespiecePorLead, guardarDespiece as fsGuardar, marcarAvanceDespiece, listarDespiecesAsignados, obtenerLead } from './firestore.js?v=20261216k';

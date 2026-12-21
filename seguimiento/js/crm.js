@@ -1,4 +1,4 @@
-import { pintarRutas } from './rutas-cliente.js?v=2';
+import { pintarRutas } from './rutas-cliente.js?v=3';
 // ============================================================
 // LINENCE — CRM
 // Lógica del tablero de leads (crm.html)

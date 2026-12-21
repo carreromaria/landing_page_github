@@ -6,6 +6,7 @@
 // ============================================================
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
+import { pintarRutas } from './rutas-cliente.js?v=3';
 import {
   listarLeads, obtenerLead, guardarListasMaterialesLead,
   listarNotas, crearNota, actualizarNota
@@ -52,8 +53,8 @@ function toast(mensaje, tipo = 'exito') {
 
 // ---------- Datos ----------
 const GENERALES = [
-  { clave: 'gen:compras', nombre: 'Compras Linence', tipoFijo: 'compra' },
-  { clave: 'gen:notas', nombre: 'Notas Linence', tipoFijo: 'nota' }
+  { clave: 'gen:compras', nombre: 'COMPRAS LINENCE', tipoFijo: 'compra' },
+  { clave: 'gen:notas', nombre: 'NOTAS LINENCE', tipoFijo: 'nota' }
 ];
 
 async function cargar() {
@@ -66,8 +67,8 @@ async function cargar() {
     leads.filter(l => l.etapa === 'Ganado')
       .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
       .forEach(l => contenedores.set('lead:' + l.id, {
-        clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null,
-        nombre: `${l.proyectoVinculado ? l.proyectoVinculado + ' · ' : ''}${l.nombre}`,
+        clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null, codigo: l.proyectoVinculado || '', rut: l.rut || '',
+        nombre: `${l.proyectoVinculado ? l.proyectoVinculado + ' · ' : ''}${aTitulo(l.nombre)}`,
         listas: Array.isArray(l.listasMateriales) ? l.listasMateriales : []
       }));
   } catch (err) {
@@ -79,6 +80,13 @@ async function cargar() {
   $('ntPanel').style.display = '';
   try { seleccion = JSON.parse(localStorage.getItem('nt.sel') || '{}'); } catch (_) { seleccion = {}; }
   if (!contenedores.has(seleccion.clave)) seleccion = { clave: '', listaId: '' };
+  // Enlace directo desde otra vista: notas.html?lead=<id del cliente>
+  const leadUrl = new URLSearchParams(window.location.search).get('lead');
+  if (leadUrl && contenedores.has('lead:' + leadUrl)) {
+    const c = contenedores.get('lead:' + leadUrl);
+    const previa = c.listas.find(s => s.items.some(i => !i.hecho)) || c.listas[0];
+    seleccion = { clave: c.clave, listaId: previa?.id || '' };
+  }
   pintarProyectos();
   pintarListas();
   pintarEditor();
@@ -133,6 +141,7 @@ function pintarProyectos() {
 
 function pintarListas() {
   const c = cont();
+  pintarRutas($('ntRutas'), c?.leadId ? { actual: 'notas', codigo: c.codigo, leadId: c.leadId, rut: c.rut } : {});
   const sel = $('ntLista');
   if (!c) { sel.innerHTML = '<option value="">Primero elige un proyecto</option>'; sel.disabled = true; return; }
   sel.disabled = false;
