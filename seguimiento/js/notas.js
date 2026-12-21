@@ -1,30 +1,32 @@
 // ============================================================
-// LINENCE — Notas de la empresa (notas.html)
-// Notas rápidas, listas de compras y notas de la empresa.
+// LINENCE — Notas (acceso rápido a "Notas y materiales")
+// Proyecto → lista → agregar. Edita directamente las listas que cada cliente
+// tiene en el CRM (campo listasMateriales del lead), más dos listas generales
+// de Linence: "Compras Linence" y "Notas Linence".
 // ============================================================
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { listarNotas, crearNota, actualizarNota, listarLeads, obtenerLead, guardarListasMaterialesLead } from './firestore.js?v=20261216k';
+import {
+  listarLeads, obtenerLead, guardarListasMaterialesLead,
+  listarNotas, crearNota, actualizarNota
+} from './firestore.js?v=20261216k';
 
 const $ = (id) => document.getElementById(id);
 const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const NOMBRE_TIPO = { rapida: 'Rápida', compras: 'Compras', empresa: 'Empresa' };
+const nuevoId = () => (window.crypto?.randomUUID ? crypto.randomUUID().slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+const aTitulo = (t) => String(t ?? '').toLocaleUpperCase('es-CL');
+const aFrase = (t) => { const x = String(t ?? '').trim(); return x.charAt(0).toLocaleUpperCase('es-CL') + x.slice(1).toLocaleLowerCase('es-CL'); };
 
-let notas = [];
+// Contenedores: clientes ganados + 2 listas generales de Linence
+const contenedores = new Map(); // clave → { clave, nombre, tipoFijo, leadId, docId, listas }
+let seleccion = { clave: '', listaId: '' };
 let filtro = 'todas';
 let staffNombre = '';
-let editandoId = null;
-let tipoEditor = 'rapida';
-let leadsGanados = [];
-
-const nuevoId = () => (window.crypto?.randomUUID ? crypto.randomUUID().slice(0, 12) : Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
-const aMayus = (t) => String(t ?? '').toLocaleUpperCase('es-CL');
 
 // ---------- Sesión y sidebar ----------
 const dashTopbarMobile = $('dashTopbarMobile');
 const actualizarTopbar = () => { dashTopbarMobile.style.display = window.innerWidth <= 900 ? 'flex' : 'none'; };
 window.addEventListener('resize', actualizarTopbar);
-
 observarSesionStaff((staff) => {
   if (!staff) { window.location.href = 'login.html'; return; }
   $('dashCargando').style.display = 'none';
@@ -44,259 +46,231 @@ $('btnCerrarSidebar')?.addEventListener('click', cerrarSidebar);
 sidebarOverlay?.addEventListener('click', cerrarSidebar);
 
 function toast(mensaje, tipo = 'exito') {
-  const t = $('catToast'); if (!t) return;
-  t.textContent = mensaje; t.className = `visible ${tipo}`;
-  clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = ''; }, 2800);
+  const t = $('catToast'); t.textContent = mensaje; t.className = `visible ${tipo}`;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.className = ''; }, 2600);
 }
 
 // ---------- Datos ----------
+const GENERALES = [
+  { clave: 'gen:compras', nombre: 'Compras Linence', tipoFijo: 'compra' },
+  { clave: 'gen:notas', nombre: 'Notas Linence', tipoFijo: 'nota' }
+];
+
 async function cargar() {
   try {
-    notas = await listarNotas();
+    const [leads, docs] = await Promise.all([listarLeads(), listarNotas()]);
+    GENERALES.forEach(g => {
+      const d = docs.find(x => x.contenedor === g.clave);
+      contenedores.set(g.clave, { ...g, docId: d?.id || null, listas: Array.isArray(d?.listas) ? d.listas : [] });
+    });
+    leads.filter(l => l.etapa === 'Ganado')
+      .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
+      .forEach(l => contenedores.set('lead:' + l.id, {
+        clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null,
+        nombre: `${l.proyectoVinculado ? l.proyectoVinculado + ' · ' : ''}${l.nombre}`,
+        listas: Array.isArray(l.listasMateriales) ? l.listasMateriales : []
+      }));
   } catch (err) {
     console.error(err);
     $('ntCargando').textContent = 'No se pudieron cargar las notas.';
     return;
   }
-  notas.forEach(n => (n.items || []).forEach(i => { if (!i.id) i.id = nuevoId(); }));
   $('ntCargando').style.display = 'none';
-  pintar();
-  try {
-    leadsGanados = (await listarLeads())
-      .filter(l => l.etapa === 'Ganado' && l.proyectoVinculado)
-      .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
-    $('ntLead').innerHTML = '<option value="">Sin vincular</option>' +
-      leadsGanados.map(l => `<option value="${escapar(l.id)}">${escapar(l.proyectoVinculado)} · ${escapar(l.nombre)}</option>`).join('');
-  } catch (err) { console.error('No pudimos cargar los clientes:', err); }
+  $('ntPanel').style.display = '';
+  try { seleccion = JSON.parse(localStorage.getItem('nt.sel') || '{}'); } catch (_) { seleccion = {}; }
+  if (!contenedores.has(seleccion.clave)) seleccion = { clave: '', listaId: '' };
+  pintarProyectos();
+  pintarListas();
+  pintarEditor();
+  pintarResumen();
 }
 
-// ---------- Vínculo con el cliente (sección Notas y materiales del CRM) ----------
-/** Crea o actualiza en el cliente la sección que corresponde a esta nota. */
-async function sincronizarConCliente(n) {
-  if (!n.leadId) return;
-  const lead = await obtenerLead(n.leadId);
-  if (!lead) return;
-  const listas = Array.isArray(lead.listasMateriales) ? [...lead.listasMateriales] : [];
-  const previa = listas.find(s => s.origenNotaId === n.id);
-  const ahora = new Date().toISOString();
-  const esCompra = n.tipo === 'compras';
-  const items = esCompra
-    ? (n.items || []).map(i => ({ id: i.id || nuevoId(), texto: i.t, cantidad: i.c || '', hecho: !!i.ok }))
-    : String(n.texto || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => {
-        const igual = previa?.items?.find(x => x.texto === t);
-        return { id: igual?.id || nuevoId(), texto: t, cantidad: '', hecho: !!igual?.hecho };
-      });
-  const seccion = {
-    ...(previa || {}),
-    id: previa?.id || nuevoId(),
-    titulo: aMayus(n.titulo || (esCompra ? 'COMPRAS' : String(n.texto || 'NOTA').split('\n')[0].slice(0, 60))),
-    tipo: esCompra ? 'compra' : 'nota',
-    items,
-    creadaEn: previa?.creadaEn || ahora,
-    actualizadaEn: ahora,
-    origenNotaId: n.id
-  };
-  if (previa) listas[listas.indexOf(previa)] = seccion; else listas.push(seccion);
-  await guardarListasMaterialesLead(n.leadId, listas);
+/** Lee la versión más reciente de las listas (por si se editó desde el CRM u otro dispositivo). */
+async function leerFresco(c) {
+  if (c.leadId) { const l = await obtenerLead(c.leadId); return Array.isArray(l?.listasMateriales) ? l.listasMateriales : []; }
+  const docs = await listarNotas();
+  const d = docs.find(x => x.contenedor === c.clave);
+  if (d) c.docId = d.id;
+  return Array.isArray(d?.listas) ? d.listas : [];
+}
+async function guardarListas(c, listas) {
+  if (c.leadId) return guardarListasMaterialesLead(c.leadId, listas);
+  if (c.docId) return actualizarNota(c.docId, { listas });
+  c.docId = await crearNota({ contenedor: c.clave, titulo: c.nombre, listas, autor: staffNombre });
 }
 
-/** Si la nota se desvincula o cambia de cliente, la sección del cliente anterior queda como suya (sin vínculo). */
-async function soltarDeCliente(leadIdAnterior, notaId) {
-  const lead = await obtenerLead(leadIdAnterior);
-  if (!lead) return;
-  const listas = (lead.listasMateriales || []).map(s => {
-    if (s.origenNotaId !== notaId) return s;
-    const { origenNotaId, ...resto } = s;
-    return resto;
+// Cada cambio se aplica al instante en pantalla y luego sobre la versión más reciente guardada.
+let cola = Promise.resolve();
+function mutar(c, fn) {
+  fn(c.listas);
+  cola = cola.then(async () => {
+    try {
+      const fresco = await leerFresco(c);
+      fn(fresco);
+      await guardarListas(c, fresco);
+      c.listas = fresco;
+    } catch (err) {
+      console.error(err);
+      toast(err?.code === 'permission-denied' ? 'No tienes permiso para guardar.' : 'No se pudo guardar. Revisa tu conexión.', 'error');
+    }
   });
-  await guardarListasMaterialesLead(leadIdAnterior, listas);
+}
+const tocar = (s) => { s.actualizadaEn = new Date().toISOString(); };
+
+// ---------- Selectores ----------
+const cont = () => contenedores.get(seleccion.clave) || null;
+const lista = () => cont()?.listas.find(s => s.id === seleccion.listaId) || null;
+const progreso = (s) => `${s.items.filter(i => i.hecho).length}/${s.items.length}`;
+const guardarSel = () => { try { localStorage.setItem('nt.sel', JSON.stringify(seleccion)); } catch (_) { /* sin almacenamiento */ } };
+
+function pintarProyectos() {
+  const gen = GENERALES.map(g => `<option value="${g.clave}">${escapar(g.nombre)}</option>`).join('');
+  const cli = [...contenedores.values()].filter(c => c.leadId)
+    .map(c => `<option value="${escapar(c.clave)}">${escapar(c.nombre)}</option>`).join('');
+  $('ntProyecto').innerHTML = `<option value="">Elige un proyecto…</option><optgroup label="Linence">${gen}</optgroup><optgroup label="Clientes">${cli}</optgroup>`;
+  $('ntProyecto').value = seleccion.clave;
 }
 
-const ms = (n) => (n?.actualizadoEn?.toMillis?.() ?? n?.creadoEn?.toMillis?.() ?? Date.now());
-const fechaCorta = (n) => new Date(ms(n)).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
-
-function notasVisibles() {
-  const q = $('ntBuscar').value.trim().toLowerCase();
-  return notas
-    .filter(n => filtro === 'archivadas' ? n.archivada : !n.archivada)
-    .filter(n => ['todas', 'archivadas'].includes(filtro) || n.tipo === filtro)
-    .filter(n => !q || [n.titulo, n.texto, n.proyecto, n.clienteNombre, ...(n.items || []).map(i => i.t)].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => (b.fijada === true) - (a.fijada === true) || ms(b) - ms(a));
+function pintarListas() {
+  const c = cont();
+  const sel = $('ntLista');
+  if (!c) { sel.innerHTML = '<option value="">Primero elige un proyecto</option>'; sel.disabled = true; return; }
+  sel.disabled = false;
+  const opciones = c.listas.map(s => `<option value="${escapar(s.id)}">${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(s.titulo || 'Sin título')} · ${progreso(s)}</option>`);
+  if (c.tipoFijo !== 'nota') opciones.push('<option value="+compra">+ Nueva compra</option>');
+  if (c.tipoFijo !== 'compra') opciones.push('<option value="+nota">+ Nueva nota</option>');
+  sel.innerHTML = `<option value="">Elige una lista…</option>${opciones.join('')}`;
+  sel.value = c.listas.some(s => s.id === seleccion.listaId) ? seleccion.listaId : '';
 }
 
-function pintar() {
-  const lista = notasVisibles();
-  $('ntVacio').style.display = lista.length ? 'none' : '';
-  $('ntLista').innerHTML = lista.map(n => {
-    const items = n.items || [];
-    const hechos = items.filter(i => i.ok).length;
-    const cuerpo = n.tipo === 'compras'
-      ? `<div class="nt-prog">${hechos} de ${items.length} comprados</div>
-         <ul class="nt-items">${items.map((i, k) => `<li class="${i.ok ? 'hecho' : ''}"><label><input type="checkbox" data-nota="${n.id}" data-k="${k}" ${i.ok ? 'checked' : ''}><span>${i.c ? escapar(i.c) + ' · ' : ''}${escapar(i.t)}</span></label></li>`).join('')}</ul>`
-      : `<p class="nt-texto">${escapar(n.texto)}</p>`;
-    return `<article class="nt-card ${n.fijada ? 'fijada' : ''}" data-id="${n.id}">
-      <div class="nt-card-cab">
-        <span class="nt-badge ${n.tipo}">${NOMBRE_TIPO[n.tipo] || 'Nota'}</span>
-        ${n.fijada ? '<span title="Fijada">📌</span>' : ''}
-        ${n.leadId ? `<a class="nt-vinc" href="crm.html?lead=${encodeURIComponent(n.leadId)}">🔗 ${escapar(n.proyecto || '')} ${escapar(n.clienteNombre || '')} ↗</a>` : ''}
-      </div>
-      ${n.titulo ? `<h3 class="nt-titulo">${escapar(n.titulo)}</h3>` : ''}
-      ${cuerpo}
-      <div class="nt-pie"><span>${escapar(n.autor || '')} · ${fechaCorta(n)}</span></div>
-      <div class="nt-acciones">
-        <button data-a="editar">Editar</button>
-        <button data-a="fijar">${n.fijada ? 'Soltar' : 'Fijar'}</button>
-        <button data-a="copiar">${n.tipo === 'compras' ? 'Copiar pendientes' : 'Copiar'}</button>
-        <button data-a="archivar">${n.archivada ? 'Restaurar' : 'Archivar'}</button>
-      </div>
-    </article>`;
-  }).join('');
+$('ntProyecto').addEventListener('change', () => {
+  const c = contenedores.get($('ntProyecto').value);
+  seleccion = { clave: c?.clave || '', listaId: '' };
+  if (c) {
+    // Abre la última lista usada de ese proyecto o, si no, la primera con ítems pendientes.
+    let ultimas = {}; try { ultimas = JSON.parse(localStorage.getItem('nt.ultimas') || '{}'); } catch (_) { /* nada */ }
+    const previa = c.listas.find(s => s.id === ultimas[c.clave]) || c.listas.find(s => s.items.some(i => !i.hecho)) || c.listas[0];
+    seleccion.listaId = previa?.id || '';
+  }
+  guardarSel(); pintarListas(); pintarEditor();
+});
+
+$('ntLista').addEventListener('change', () => {
+  const v = $('ntLista').value;
+  const c = cont(); if (!c) return;
+  if (v === '+compra' || v === '+nota') {
+    const tipo = v === '+compra' ? 'compra' : 'nota';
+    const titulo = window.prompt(tipo === 'compra' ? 'Nombre de la compra (ej. Compras Imperial):' : 'Nombre de la nota (ej. Notas del cliente):');
+    if (!titulo || !titulo.trim()) { pintarListas(); return; }
+    const nueva = { id: nuevoId(), titulo: aTitulo(titulo.trim()), tipo, items: [], creadaEn: new Date().toISOString(), actualizadaEn: new Date().toISOString() };
+    mutar(c, (ls) => { if (!ls.some(s => s.id === nueva.id)) ls.push({ ...nueva, items: [] }); });
+    seleccion.listaId = nueva.id;
+  } else seleccion.listaId = v;
+  recordarUltima(); guardarSel(); pintarListas(); pintarEditor(); pintarResumen();
+});
+function recordarUltima() {
+  let u = {}; try { u = JSON.parse(localStorage.getItem('nt.ultimas') || '{}'); } catch (_) { /* nada */ }
+  if (seleccion.clave && seleccion.listaId) u[seleccion.clave] = seleccion.listaId;
+  try { localStorage.setItem('nt.ultimas', JSON.stringify(u)); } catch (_) { /* nada */ }
 }
 
-// ---------- Filtros y búsqueda ----------
+// ---------- Editor de la lista elegida ----------
+function pintarEditor() {
+  const s = lista(), c = cont();
+  $('ntEditor').style.display = s ? '' : 'none';
+  if (!s) return;
+  const esCompra = s.tipo === 'compra';
+  $('ntCant').style.display = esCompra ? '' : 'none';
+  $('btnCopiar').style.display = esCompra ? '' : 'none';
+  $('lnkCliente').style.display = c.leadId ? '' : 'none';
+  if (c.leadId) $('lnkCliente').href = `crm.html?lead=${encodeURIComponent(c.leadId)}`;
+  $('ntContador').textContent = `${progreso(s)} listos`;
+  $('ntItems').innerHTML = s.items.length
+    ? s.items.map(i => `<div class="nt-item${i.hecho ? ' hecho' : ''}" data-id="${escapar(i.id)}">
+        <button type="button" class="nt-check" data-a="marcar" aria-label="Marcar como listo"></button>
+        ${esCompra ? `<input type="text" class="i-cant" data-a="cant" maxlength="14" value="${escapar(i.cantidad || '')}" placeholder="Cant." aria-label="Cantidad">` : ''}
+        <input type="text" class="i-texto" data-a="texto" value="${escapar(i.texto)}" aria-label="Ítem">
+        <button type="button" class="nt-borrar" data-a="borrar" aria-label="Eliminar ítem">×</button>
+      </div>`).join('')
+    : '<p class="nt-vacio-lista">Esta lista está vacía. Agrega el primer ítem arriba.</p>';
+}
+
+$('ntAgregar').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const c = cont(), s = lista(); if (!c || !s) return;
+  const texto = aFrase($('ntTexto').value);
+  if (!texto) return;
+  const item = { id: nuevoId(), texto, cantidad: s.tipo === 'compra' ? $('ntCant').value.trim() : '', hecho: false };
+  mutar(c, (ls) => {
+    const sec = ls.find(x => x.id === s.id); if (!sec) return;
+    if (!sec.items.some(i => i.id === item.id)) sec.items.push({ ...item });
+    tocar(sec);
+  });
+  $('ntTexto').value = ''; $('ntCant').value = '';
+  pintarListas(); pintarEditor(); pintarResumen();
+  (s.tipo === 'compra' ? $('ntCant') : $('ntTexto')).focus();
+});
+$('ntCant').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('ntTexto').focus(); } });
+
+$('ntItems').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-a]'); if (!btn) return;
+  const c = cont(), s = lista(); if (!c || !s) return;
+  const id = btn.closest('.nt-item').dataset.id;
+  const item = s.items.find(i => i.id === id); if (!item) return;
+  if (btn.dataset.a === 'marcar') {
+    const valor = !item.hecho;
+    mutar(c, (ls) => { const it = ls.find(x => x.id === s.id)?.items.find(i => i.id === id); if (it) { it.hecho = valor; tocar(ls.find(x => x.id === s.id)); } });
+  } else if (btn.dataset.a === 'borrar') {
+    mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); if (sec) { sec.items = sec.items.filter(i => i.id !== id); tocar(sec); } });
+  } else return;
+  pintarListas(); pintarEditor(); pintarResumen();
+});
+$('ntItems').addEventListener('change', (e) => {
+  const campo = e.target.dataset.a; if (campo !== 'texto' && campo !== 'cant') return;
+  const c = cont(), s = lista(); if (!c || !s) return;
+  const id = e.target.closest('.nt-item').dataset.id;
+  const valor = campo === 'texto' ? aFrase(e.target.value) : e.target.value.trim();
+  if (campo === 'texto') e.target.value = valor;
+  mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); const it = sec?.items.find(i => i.id === id); if (it) { it[campo === 'texto' ? 'texto' : 'cantidad'] = valor; tocar(sec); } });
+});
+
+$('btnCopiar').addEventListener('click', async () => {
+  const s = lista(); if (!s) return;
+  const pend = s.items.filter(i => !i.hecho && i.texto.trim());
+  if (!pend.length) { toast('No hay ítems pendientes para copiar.', 'error'); return; }
+  const texto = `*${s.titulo || 'COMPRAS'}*\n` + pend.map(i => `• ${i.cantidad ? i.cantidad + ' ' : ''}${i.texto.trim()}`).join('\n');
+  try { await navigator.clipboard.writeText(texto); toast('Pendientes copiados.'); } catch { toast('No se pudo copiar.', 'error'); }
+});
+
+// ---------- Resumen de pendientes de todos los clientes ----------
 $('ntFiltros').addEventListener('click', (e) => {
   const b = e.target.closest('.nt-chip'); if (!b) return;
   filtro = b.dataset.f;
   $('ntFiltros').querySelectorAll('.nt-chip').forEach(x => x.classList.toggle('activo', x === b));
-  pintar();
-});
-$('ntBuscar').addEventListener('input', pintar);
-
-// ---------- Nota rápida ----------
-$('formRapida').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const texto = $('inpRapida').value.trim();
-  if (!texto) return;
-  $('inpRapida').value = '';
-  await guardarNueva({ tipo: 'rapida', titulo: '', texto, items: [], proyecto: '' });
+  pintarResumen();
 });
 
-async function guardarNueva(datos) {
-  try {
-    const id = await crearNota({ ...datos, autor: staffNombre });
-    if (datos.leadId) await sincronizarConCliente({ ...datos, id });
-    notas = await listarNotas();
-    pintar();
-    toast('Nota guardada.');
-  } catch (err) {
-    console.error(err);
-    toast(err?.code === 'permission-denied' ? 'No tienes permiso para guardar notas.' : 'No se pudo guardar la nota.', 'error');
-  }
+function pintarResumen() {
+  const filas = [];
+  contenedores.forEach(c => c.listas.forEach(s => {
+    const pend = s.items.filter(i => !i.hecho && String(i.texto).trim());
+    if (!pend.length) return;
+    if (filtro !== 'todas' && s.tipo !== filtro) return;
+    filas.push({ c, s, pend });
+  }));
+  $('ntResumenVacio').style.display = filas.length ? 'none' : '';
+  $('ntResumen').innerHTML = filas.map(({ c, s, pend }) => `
+    <button type="button" class="nt-res" data-clave="${escapar(c.clave)}" data-lista="${escapar(s.id)}">
+      <div class="nt-res-cab"><strong>${escapar(c.nombre)}</strong>
+        <span class="nt-res-tipo ${s.tipo}">${s.tipo === 'compra' ? 'Compra' : 'Nota'}</span>
+        <span class="nt-res-n">${pend.length} pendiente${pend.length === 1 ? '' : 's'}</span></div>
+      <div class="nt-res-cab" style="margin-top:3px;opacity:.75">${escapar(s.titulo || '')}</div>
+      <ul class="nt-res-lista">${pend.slice(0, 3).map(i => `<li>${i.cantidad ? escapar(i.cantidad) + ' ' : ''}${escapar(i.texto)}</li>`).join('')}${pend.length > 3 ? `<li>… y ${pend.length - 3} más</li>` : ''}</ul>
+    </button>`).join('');
 }
-
-// ---------- Acciones de tarjeta ----------
-$('ntLista').addEventListener('change', async (e) => {
-  const chk = e.target.closest('input[type="checkbox"][data-nota]'); if (!chk) return;
-  const n = notas.find(x => x.id === chk.dataset.nota); if (!n) return;
-  n.items[Number(chk.dataset.k)].ok = chk.checked;
-  pintar();
-  try { await actualizarNota(n.id, { items: n.items }); await sincronizarConCliente(n); }
-  catch (err) { console.error(err); toast('No se pudo guardar el cambio.', 'error'); }
-});
-
-$('ntLista').addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[data-a]'); if (!btn) return;
-  const n = notas.find(x => x.id === btn.closest('.nt-card').dataset.id); if (!n) return;
-  const a = btn.dataset.a;
-  if (a === 'editar') return abrirEditor(n);
-  if (a === 'copiar') return copiar(n);
-  try {
-    if (a === 'fijar') { n.fijada = !n.fijada; await actualizarNota(n.id, { fijada: n.fijada }); }
-    if (a === 'archivar') { n.archivada = !n.archivada; await actualizarNota(n.id, { archivada: n.archivada }); toast(n.archivada ? 'Nota archivada.' : 'Nota restaurada.'); }
-    pintar();
-  } catch (err) { console.error(err); toast('No se pudo guardar el cambio.', 'error'); }
-});
-
-async function copiar(n) {
-  const titulo = n.titulo ? `${n.titulo}\n` : '';
-  const cuerpo = n.tipo === 'compras'
-    ? (n.items || []).filter(i => !i.ok).map(i => `• ${i.t}`).join('\n')
-    : (n.texto || '');
-  try { await navigator.clipboard.writeText(`${titulo}${cuerpo}`.trim()); toast('Copiado.'); }
-  catch { toast('No se pudo copiar.', 'error'); }
-}
-
-// ---------- Editor ----------
-function fijarTipo(t) {
-  tipoEditor = t;
-  $('ntTipos').querySelectorAll('.nt-chip').forEach(x => x.classList.toggle('activo', x.dataset.t === t));
-  $('ntBloqueTexto').style.display = t === 'compras' ? 'none' : '';
-  $('ntBloqueItems').style.display = t === 'compras' ? '' : 'none';
-}
-$('ntTipos').addEventListener('click', (e) => { const b = e.target.closest('.nt-chip'); if (b) fijarTipo(b.dataset.t); });
-
-function agregarFilaItem(texto = '', extra = {}) {
-  const fila = document.createElement('div');
-  fila.className = 'nt-item-fila';
-  if (extra.id) fila.dataset.id = extra.id;
-  if (extra.c) fila.dataset.c = extra.c;
-  fila.innerHTML = `<input type="text" maxlength="120" value="${escapar(texto)}" placeholder="Ej. Bisagras cierre suave x20"><button type="button" aria-label="Quitar">✕</button>`;
-  $('ntItems').appendChild(fila);
-  return fila.querySelector('input');
-}
-$('btnAgregarItemNota').addEventListener('click', () => agregarFilaItem().focus());
-$('ntItems').addEventListener('click', (e) => { if (e.target.closest('button')) e.target.closest('.nt-item-fila').remove(); });
-// Pegar varias líneas en un ítem: se reparte en ítems separados.
-$('ntItems').addEventListener('paste', (e) => {
-  const texto = (e.clipboardData || window.clipboardData).getData('text');
-  if (!texto.includes('\n')) return;
-  e.preventDefault();
-  const lineas = texto.split('\n').map(l => l.replace(/^[\s•\-*\d.)]+/, '').trim()).filter(Boolean);
-  const actual = e.target.closest('.nt-item-fila');
-  lineas.forEach((l, i) => { if (i === 0 && !actual.querySelector('input').value) actual.querySelector('input').value = l; else agregarFilaItem(l); });
-});
-$('ntItems').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); agregarFilaItem().focus(); }
-});
-
-function abrirEditor(n = null) {
-  editandoId = n?.id || null;
-  $('ntModalTitulo').textContent = n ? 'Editar nota' : 'Nueva nota';
-  fijarTipo(n?.tipo || (['rapida', 'compras', 'empresa'].includes(filtro) ? filtro : 'rapida'));
-  $('ntTitulo').value = n?.titulo || '';
-  $('ntTexto').value = n?.texto || '';
-  $('ntLead').value = n?.leadId && leadsGanados.some(l => l.id === n.leadId) ? n.leadId : '';
-  $('ntItems').innerHTML = '';
-  (n?.items?.length ? n.items : [{ t: '' }]).forEach(i => agregarFilaItem(i.t, i));
-  $('ntModal').style.display = 'flex';
-}
-const cerrarEditor = () => { $('ntModal').style.display = 'none'; };
-$('btnNuevaNota').addEventListener('click', () => abrirEditor());
-$('btnCancelarNota').addEventListener('click', cerrarEditor);
-$('ntModal').addEventListener('click', (e) => { if (e.target === $('ntModal')) cerrarEditor(); });
-
-$('btnGuardarNota').addEventListener('click', async () => {
-  const titulo = $('ntTitulo').value.trim();
-  const leadElegido = leadsGanados.find(l => l.id === $('ntLead').value) || null;
-  const proyecto = leadElegido?.proyectoVinculado || '';
-  const previos = editandoId ? notas.find(x => x.id === editandoId)?.items || [] : [];
-  let items = [], texto = '';
-  if (tipoEditor === 'compras') {
-    items = [...$('ntItems').querySelectorAll('.nt-item-fila')]
-      .map(fila => ({ fila, t: fila.querySelector('input').value.trim() })).filter(x => x.t)
-      .map(({ fila, t }) => {
-        const id = fila.dataset.id || nuevoId();
-        return { id, t, c: fila.dataset.c || '', ok: previos.some(p => (p.id === id || p.t === t) && p.ok) };
-      });
-    if (!items.length) { toast('Agrega al menos un ítem a la lista.', 'error'); return; }
-  } else {
-    texto = $('ntTexto').value.trim();
-    if (!texto) { toast('Escribe la nota.', 'error'); return; }
-  }
-  if (tipoEditor !== 'rapida' && !titulo) { toast('Ponle un título a la nota.', 'error'); return; }
-  const datos = { tipo: tipoEditor, titulo, texto, items, proyecto, leadId: leadElegido?.id || '', clienteNombre: leadElegido?.nombre || '' };
-  const leadAnterior = editandoId ? notas.find(x => x.id === editandoId)?.leadId || '' : '';
-  $('btnGuardarNota').disabled = true;
-  try {
-    if (editandoId) {
-      await actualizarNota(editandoId, datos);
-      if (leadAnterior && leadAnterior !== datos.leadId) await soltarDeCliente(leadAnterior, editandoId);
-      await sincronizarConCliente({ ...datos, id: editandoId });
-      notas = await listarNotas(); pintar(); toast('Nota actualizada.');
-    } else await guardarNueva(datos);
-    cerrarEditor();
-  } catch (err) {
-    console.error(err);
-    toast('No se pudo guardar la nota.', 'error');
-  } finally { $('btnGuardarNota').disabled = false; }
+$('ntResumen').addEventListener('click', (e) => {
+  const b = e.target.closest('.nt-res'); if (!b) return;
+  seleccion = { clave: b.dataset.clave, listaId: b.dataset.lista };
+  recordarUltima(); guardarSel(); pintarProyectos(); pintarListas(); pintarEditor();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });

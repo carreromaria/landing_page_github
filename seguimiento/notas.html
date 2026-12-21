@@ -61,65 +61,48 @@
     <header class="cat-header">
       <div>
         <h1 class="cat-title">Notas</h1>
-        <p class="subtitulo">Notas rápidas, listas de compras y notas de la empresa, en un solo lugar.</p>
+        <p class="subtitulo">Anota rápido en la lista de un cliente o de Linence.</p>
       </div>
-      <button type="button" class="btn-primario" id="btnNuevaNota">+ Nueva nota</button>
     </header>
 
-    <form class="nt-rapida" id="formRapida" autocomplete="off">
-      <input type="text" id="inpRapida" placeholder="Nota rápida: escribe y presiona Enter" maxlength="300">
-      <button type="submit" class="btn-secundario">Agregar</button>
-    </form>
+    <p id="ntCargando" class="cat-vacio">Cargando…</p>
 
+    <section class="nt-panel" id="ntPanel" style="display:none;">
+      <label for="ntProyecto">Proyecto</label>
+      <select id="ntProyecto"></select>
+
+      <label for="ntLista">Lista</label>
+      <select id="ntLista"></select>
+
+      <div id="ntEditor" style="display:none;">
+        <form class="nt-agregar" id="ntAgregar" autocomplete="off">
+          <input type="text" id="ntCant" class="nt-cant" maxlength="14" placeholder="Cant.">
+          <input type="text" id="ntTexto" class="nt-texto" maxlength="160" placeholder="+ Agregar ítem…" enterkeyhint="done">
+          <button type="submit" class="btn-primario">Agregar</button>
+        </form>
+        <div class="nt-barra">
+          <span id="ntContador" class="nt-contador"></span>
+          <button type="button" class="nt-link" id="btnCopiar">Copiar pendientes</button>
+          <a class="nt-link" id="lnkCliente" href="#">Abrir cliente ↗</a>
+        </div>
+        <div id="ntItems" class="nt-items"></div>
+      </div>
+    </section>
+
+    <h2 class="nt-sub">Pendientes de todos los clientes</h2>
     <div class="nt-filtros" id="ntFiltros">
       <button type="button" class="nt-chip activo" data-f="todas">Todas</button>
-      <button type="button" class="nt-chip" data-f="rapida">Rápidas</button>
-      <button type="button" class="nt-chip" data-f="compras">Compras</button>
-      <button type="button" class="nt-chip" data-f="empresa">Empresa</button>
-      <button type="button" class="nt-chip" data-f="archivadas">Archivadas</button>
+      <button type="button" class="nt-chip" data-f="compra">Compras</button>
+      <button type="button" class="nt-chip" data-f="nota">Notas</button>
     </div>
-    <input type="search" id="ntBuscar" class="nt-buscar" placeholder="Buscar en las notas…">
-
-    <p id="ntCargando" class="cat-vacio">Cargando notas…</p>
-    <div id="ntLista" class="nt-lista"></div>
-    <p id="ntVacio" class="cat-vacio" style="display:none;">No hay notas aquí todavía.</p>
+    <div id="ntResumen" class="nt-resumen"></div>
+    <p id="ntResumenVacio" class="cat-vacio" style="display:none;">No hay nada pendiente.</p>
   </main>
-</div>
-
-<!-- Editor de nota -->
-<div class="nt-modal" id="ntModal" style="display:none;">
-  <div class="nt-modal-caja">
-    <h2 id="ntModalTitulo">Nueva nota</h2>
-    <div class="nt-tipos" id="ntTipos">
-      <button type="button" class="nt-chip" data-t="rapida">Rápida</button>
-      <button type="button" class="nt-chip" data-t="compras">Compras</button>
-      <button type="button" class="nt-chip" data-t="empresa">Empresa</button>
-    </div>
-    <label>Título <span class="nt-opc">(opcional en rápidas)</span></label>
-    <input type="text" id="ntTitulo" maxlength="80">
-    <div id="ntBloqueTexto">
-      <label>Nota</label>
-      <textarea id="ntTexto" rows="6"></textarea>
-    </div>
-    <div id="ntBloqueItems" style="display:none;">
-      <label>Lista de compras</label>
-      <div id="ntItems"></div>
-      <button type="button" class="btn-secundario" id="btnAgregarItemNota">+ Agregar ítem</button>
-      <p class="nt-opc">Tip: pega una lista con un ítem por línea y se separa sola.</p>
-    </div>
-    <label>Cliente / proyecto <span class="nt-opc">(opcional)</span></label>
-    <select id="ntLead"><option value="">Sin vincular</option></select>
-    <p class="nt-opc">Si eliges un cliente, la nota aparece también en su sección «Notas y materiales» del CRM y se mantiene sincronizada.</p>
-    <div class="nt-modal-acciones">
-      <button type="button" class="btn-secundario" id="btnCancelarNota">Cancelar</button>
-      <button type="button" class="btn-primario" id="btnGuardarNota">Guardar</button>
-    </div>
-  </div>
 </div>
 
 <div id="catToast"></div>
 
-<script type="module" src="js/notas.js?v=20261216k"></script>
+<script type="module" src="js/notas.js?v=3"></script>
 <script type="module" src="js/campanita.js?v=20261216k"></script>
 </body>
 </html>
