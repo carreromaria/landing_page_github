@@ -434,6 +434,7 @@ async function inicializar() {
   }
 
   escucharEventosParaTarjetas();
+  escucharAvanceProyectos();
   dejarDeEscucharLeads = escucharLeads(
     (leads) => {
       leadsActuales = leads;
@@ -513,12 +514,14 @@ function leadsFiltrados() {
 // «Ganado» se muestra en dos columnas según el avance del proyecto vinculado.
 // Es solo visual: la etapa guardada del lead sigue siendo «Ganado».
 let proyectosTerminados = new Set();
-escucharProyectos((proyectos) => {
-  proyectosTerminados = new Set(proyectos
-    .filter(p => calcularPorcentaje(p.etapaActualIndex, p.estadoEtapaActual) === 100)
-    .map(p => p.codigo));
-  renderKanban();
-});
+function escucharAvanceProyectos() {
+  escucharProyectos((proyectos) => {
+    proyectosTerminados = new Set(proyectos
+      .filter(p => calcularPorcentaje(p.etapaActualIndex, p.estadoEtapaActual) === 100)
+      .map(p => p.codigo));
+    renderKanban();
+  });
+}
 
 const esTerminado = (lead) => proyectosTerminados.has(lead.proyectoVinculado);
 
