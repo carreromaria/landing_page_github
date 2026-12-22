@@ -7,11 +7,12 @@
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
 import { mejorarSelect } from './components/dropdown-linence.js?v=2';
+import { calcularPorcentaje } from './etapas.js';
 import { pintarRutas } from './rutas-cliente.js?v=3';
 import {
   listarLeads, obtenerLead, guardarListasMaterialesLead,
   listarNotas, crearNota, actualizarNota,
-  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead
+  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead, obtenerProyecto
 } from './firestore.js?v=20261216k';
 
 const $ = (id) => document.getElementById(id);
@@ -66,10 +67,17 @@ async function cargar() {
       const d = docs.find(x => x.contenedor === g.clave);
       contenedores.set(g.clave, { ...g, docId: d?.id || null, listas: Array.isArray(d?.listas) ? d.listas : [] });
     });
-    leads.filter(l => l.etapa === 'Ganado')
+    const ganados = leads.filter(l => l.etapa === 'Ganado');
+    // Proyectos al 100%: salen de los pendientes y quedan al final del selector.
+    const terminados = new Set((await Promise.all(ganados.map(async l => {
+      if (!l.proyectoVinculado) return null;
+      const p = await obtenerProyecto(l.proyectoVinculado).catch(() => null);
+      return p && calcularPorcentaje(p.etapaActualIndex, p.estadoEtapaActual) === 100 ? l.id : null;
+    }))).filter(Boolean));
+    ganados
       .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
       .forEach(l => contenedores.set('lead:' + l.id, {
-        clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null, codigo: l.proyectoVinculado || '', rut: l.rut || '',
+        clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null, terminado: terminados.has(l.id), codigo: l.proyectoVinculado || '', rut: l.rut || '',
         tokenTodas: l.compartidaComprasToken || null,
         nombre: `${l.proyectoVinculado ? l.proyectoVinculado + ' · ' : ''}${aTitulo(l.nombre)}`,
         listas: Array.isArray(l.listasMateriales) ? l.listasMateriales : []
@@ -82,7 +90,7 @@ async function cargar() {
   $('ntCargando').style.display = 'none';
   $('ntPanel').style.display = '';
   try { seleccion = JSON.parse(localStorage.getItem('nt.sel') || '{}'); } catch (_) { seleccion = {}; }
-  if (!contenedores.has(seleccion.clave)) seleccion = { clave: '', listaId: '' };
+  if (!contenedores.has(seleccion.clave) || contenedores.get(seleccion.clave).terminado) seleccion = { clave: '', listaId: '' };
   // Enlace directo desde otra vista: notas.html?lead=<id del cliente>
   const leadUrl = new URLSearchParams(window.location.search).get('lead');
   if (leadUrl && contenedores.has('lead:' + leadUrl)) {
@@ -137,7 +145,8 @@ const guardarSel = () => { try { localStorage.setItem('nt.sel', JSON.stringify(s
 function pintarProyectos() {
   const gen = GENERALES.map(g => `<option value="${g.clave}">${escapar(g.nombre)}</option>`).join('');
   const cli = [...contenedores.values()].filter(c => c.leadId)
-    .map(c => `<option value="${escapar(c.clave)}">${escapar(c.nombre)}</option>`).join('');
+    .sort((a, b) => Number(a.terminado) - Number(b.terminado))
+    .map(c => `<option value="${escapar(c.clave)}">${escapar(c.nombre)}${c.terminado ? ' (terminado)' : ''}</option>`).join('');
   $('ntProyecto').innerHTML = `<option value="">Elige un proyecto…</option><optgroup label="Linence">${gen}</optgroup><optgroup label="Clientes">${cli}</optgroup>`;
   $('ntProyecto').value = seleccion.clave;
 }
@@ -337,6 +346,7 @@ $('ntFiltros').addEventListener('click', (e) => {
 function pintarResumen() {
   const filas = [];
   contenedores.forEach(c => c.listas.forEach(s => {
+    if (c.terminado) return;
     const pend = s.items.filter(i => !i.hecho && String(i.texto).trim());
     if (!pend.length) return;
     if (filtro !== 'todas' && s.tipo !== filtro) return;

@@ -20,6 +20,8 @@ import {
   compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead,
   guardarEnlaceComprasLead, obtenerFechaInstalacionLead } from './firestore.js?v=20261216k';
 import { generarToken } from './utils.js';
+import { escucharProyectos } from './firestore.js?v=20261216k';
+import { calcularPorcentaje } from './etapas.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
@@ -508,12 +510,29 @@ function leadsFiltrados() {
 
 // ---------- Render del tablero ----------
 
+// «Ganado» se muestra en dos columnas según el avance del proyecto vinculado.
+// Es solo visual: la etapa guardada del lead sigue siendo «Ganado».
+let proyectosTerminados = new Set();
+escucharProyectos((proyectos) => {
+  proyectosTerminados = new Set(proyectos
+    .filter(p => calcularPorcentaje(p.etapaActualIndex, p.estadoEtapaActual) === 100)
+    .map(p => p.codigo));
+  renderKanban();
+});
+
+const esTerminado = (lead) => proyectosTerminados.has(lead.proyectoVinculado);
+
+const COLUMNAS = ETAPAS.flatMap(etapa => etapa === 'Ganado'
+  ? [{ titulo: 'En proceso', incluye: l => l.etapa === etapa && !esTerminado(l) },
+     { titulo: 'Terminado', incluye: l => l.etapa === etapa && esTerminado(l) }]
+  : [{ titulo: etapa, incluye: l => l.etapa === etapa }]);
+
 function renderKanban() {
   const leads = leadsFiltrados();
 
-  crmKanban.innerHTML = ETAPAS.map(etapa => {
+  crmKanban.innerHTML = COLUMNAS.map(({ titulo, incluye }) => {
     // Las tarjetas fijadas van primero (la última fijada, arriba); el resto conserva su orden
-    const leadsEtapa = leads.filter(l => l.etapa === etapa).sort((a, b) => {
+    const leadsEtapa = leads.filter(incluye).sort((a, b) => {
       if (!!a.fijado !== !!b.fijado) return a.fijado ? -1 : 1;
       if (a.fijado && b.fijado) return (b.fijadoEn?.toMillis?.() || 0) - (a.fijadoEn?.toMillis?.() || 0);
       return 0;
@@ -525,7 +544,7 @@ function renderKanban() {
     return `
       <div class="crm-columna">
         <div class="crm-columna-titulo">
-          <span>${etapa}</span>
+          <span>${titulo}</span>
           <span class="crm-columna-contador">· ${leadsEtapa.length}</span>
         </div>
         ${tarjetas}
