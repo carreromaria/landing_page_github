@@ -48,3 +48,22 @@
 
 /* Desplegables de Proyecto y Lista */
 .nt-panel .ln-dropdown-trigger{padding:12px;border-color:var(--gold-line);border-radius:8px;font-size:15px}
+
+/* Tarjetas por cliente y modal de listas */
+.nt-herramientas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.nt-herramientas input{flex:1;min-width:200px;padding:12px;border:1px solid var(--gold-line);border-radius:8px;background:#fff;font:inherit;font-size:16px}
+.nt-resumen{align-items:start}
+.nt-modal{position:fixed;inset:0;z-index:250;background:rgba(20,18,19,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+.nt-modal[hidden]{display:none}
+.nt-modal-caja{background:var(--cream);border-radius:14px;width:100%;max-width:620px;max-height:100%;overflow-y:auto;padding:0 16px 16px;box-sizing:border-box}
+.nt-modal-cab{position:sticky;top:0;z-index:2;background:var(--cream);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+.nt-modal-cab h2{margin:0;font-size:16px;font-weight:600}
+.nt-modal-cerrar{border:none;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--ink)}
+.nt-listas{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.nt-prov{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px;border:1px solid var(--gold-line);border-radius:10px;background:#fff;color:var(--ink);font:600 14px 'Poppins',sans-serif;text-align:left;cursor:pointer}
+.nt-prov .nt-contador{margin:0}
+.nt-prov.abierta{background:var(--ink);color:var(--gold)}
+#ntEditor{background:#fff;border:1px solid var(--gold-line);border-radius:10px;padding:0 12px 8px}
+.nt-nuevas{display:flex;flex-wrap:wrap;gap:8px}
+.nt-item textarea.i-texto{border:none;background:transparent;resize:none;overflow:hidden;font:inherit;font-size:16px;line-height:1.4;min-width:0;padding:2px 0}
+@media (max-width:480px){.nt-agregar{flex-wrap:wrap}.nt-agregar .btn-primario{width:100%}}

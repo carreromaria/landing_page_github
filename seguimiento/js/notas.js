@@ -6,7 +6,6 @@
 // ============================================================
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
-import { mejorarSelect } from './components/dropdown-linence.js?v=2';
 import { calcularPorcentaje } from './etapas.js';
 import { pintarRutas } from './rutas-cliente.js?v=3';
 import {
@@ -24,6 +23,7 @@ const aFrase = (t) => { const x = String(t ?? '').trim(); return x.charAt(0).toL
 // Contenedores: clientes ganados + 2 listas generales de Linence
 const contenedores = new Map(); // clave → { clave, nombre, tipoFijo, leadId, docId, listas }
 let seleccion = { clave: '', listaId: '' };
+let busqueda = '';
 let filtro = 'todas';
 let staffNombre = '';
 
@@ -67,6 +67,9 @@ async function cargar() {
       const d = docs.find(x => x.contenedor === g.clave);
       contenedores.set(g.clave, { ...g, docId: d?.id || null, listas: Array.isArray(d?.listas) ? d.listas : [] });
     });
+    // Proyectos propios creados desde esta vista
+    docs.filter(d => String(d.contenedor).startsWith('gen:') && !contenedores.has(d.contenedor))
+      .forEach(d => contenedores.set(d.contenedor, { clave: d.contenedor, nombre: d.titulo || 'PROYECTO', tipoFijo: null, docId: d.id, listas: Array.isArray(d.listas) ? d.listas : [] }));
     const ganados = leads.filter(l => l.etapa === 'Ganado');
     // Proyectos al 100%: salen de los pendientes y quedan al final del selector.
     const terminados = new Set((await Promise.all(ganados.map(async l => {
@@ -88,20 +91,12 @@ async function cargar() {
     return;
   }
   $('ntCargando').style.display = 'none';
-  $('ntPanel').style.display = '';
-  try { seleccion = JSON.parse(localStorage.getItem('nt.sel') || '{}'); } catch (_) { seleccion = {}; }
-  if (!contenedores.has(seleccion.clave) || contenedores.get(seleccion.clave).terminado) seleccion = { clave: '', listaId: '' };
+  $('ntTablero').style.display = '';
+  $('ntBuscar').value = '';
+  pintarResumen();
   // Enlace directo desde otra vista: notas.html?lead=<id del cliente>
   const leadUrl = new URLSearchParams(window.location.search).get('lead');
-  if (leadUrl && contenedores.has('lead:' + leadUrl)) {
-    const c = contenedores.get('lead:' + leadUrl);
-    const previa = c.listas.find(s => s.items.some(i => !i.hecho)) || c.listas[0];
-    seleccion = { clave: c.clave, listaId: previa?.id || '' };
-  }
-  pintarProyectos();
-  pintarListas();
-  pintarEditor();
-  pintarResumen();
+  if (leadUrl && contenedores.has('lead:' + leadUrl)) abrir('lead:' + leadUrl);
 }
 
 /** Lee la versión más reciente de las listas (por si se editó desde el CRM u otro dispositivo). */
@@ -140,64 +135,73 @@ const tocar = (s) => { s.actualizadaEn = new Date().toISOString(); };
 const cont = () => contenedores.get(seleccion.clave) || null;
 const lista = () => cont()?.listas.find(s => s.id === seleccion.listaId) || null;
 const progreso = (s) => `${s.items.filter(i => i.hecho).length}/${s.items.length}`;
-const guardarSel = () => { try { localStorage.setItem('nt.sel', JSON.stringify(seleccion)); } catch (_) { /* sin almacenamiento */ } };
 
-function pintarProyectos() {
-  const gen = GENERALES.map(g => `<option value="${g.clave}">${escapar(g.nombre)}</option>`).join('');
-  const cli = [...contenedores.values()].filter(c => c.leadId)
-    .sort((a, b) => Number(a.terminado) - Number(b.terminado))
-    .map(c => `<option value="${escapar(c.clave)}">${escapar(c.nombre)}${c.terminado ? ' (terminado)' : ''}</option>`).join('');
-  $('ntProyecto').innerHTML = `<option value="">Elige un proyecto…</option><optgroup label="Linence">${gen}</optgroup><optgroup label="Clientes">${cli}</optgroup>`;
-  $('ntProyecto').value = seleccion.clave;
+// ---------- Modal del cliente: listas por proveedor ----------
+const editor = $('ntEditor');
+
+function abrir(clave) {
+  const c = contenedores.get(clave); if (!c) return;
+  seleccion = { clave, listaId: c.listas.length === 1 ? c.listas[0].id : '' };
+  $('ntModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('ntModalTitulo').textContent = c.nombre;
+  pintarListas(); pintarEditor();
 }
+function cerrar() {
+  document.activeElement?.blur(); // guarda el campo que se estaba editando
+  $('ntModal').hidden = true;
+  document.body.style.overflow = '';
+  seleccion = { clave: '', listaId: '' };
+  escuchar(null);
+  pintarResumen();
+}
+$('ntCerrar').addEventListener('click', cerrar);
+$('ntModal').addEventListener('click', (e) => { if (e.target === $('ntModal')) cerrar(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('ntModal').hidden) cerrar(); });
 
 function pintarListas() {
-  const c = cont();
-  pintarRutas($('ntRutas'), c?.leadId ? { actual: 'notas', codigo: c.codigo, leadId: c.leadId, rut: c.rut } : {});
-  const sel = $('ntLista');
-  if (!c) { sel.innerHTML = '<option value="">Primero elige un proyecto</option>'; sel.disabled = true; return; }
-  sel.disabled = false;
-  const opciones = c.listas.map(s => `<option value="${escapar(s.id)}">${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(s.titulo || 'Sin título'))} · ${progreso(s)}</option>`);
-  if (c.tipoFijo !== 'nota') opciones.push('<option value="+compra">+ Nueva compra</option>');
-  if (c.tipoFijo !== 'compra') opciones.push('<option value="+nota">+ Nueva nota</option>');
-  sel.innerHTML = `<option value="">Elige una lista…</option>${opciones.join('')}`;
-  sel.value = c.listas.some(s => s.id === seleccion.listaId) ? seleccion.listaId : '';
-}
-
-$('ntProyecto').addEventListener('change', () => {
-  const c = contenedores.get($('ntProyecto').value);
-  seleccion = { clave: c?.clave || '', listaId: '' };
-  if (c) {
-    // Abre la última lista usada de ese proyecto o, si no, la primera con ítems pendientes.
-    let ultimas = {}; try { ultimas = JSON.parse(localStorage.getItem('nt.ultimas') || '{}'); } catch (_) { /* nada */ }
-    const previa = c.listas.find(s => s.id === ultimas[c.clave]) || c.listas.find(s => s.items.some(i => !i.hecho)) || c.listas[0];
-    seleccion.listaId = previa?.id || '';
-  }
-  guardarSel(); pintarListas(); pintarEditor();
-});
-
-$('ntLista').addEventListener('change', () => {
-  const v = $('ntLista').value;
   const c = cont(); if (!c) return;
-  if (v === '+compra' || v === '+nota') {
-    const tipo = v === '+compra' ? 'compra' : 'nota';
-    const titulo = window.prompt(tipo === 'compra' ? 'Nombre de la compra (ej. Compras Imperial):' : 'Nombre de la nota (ej. Notas del cliente):');
-    if (!titulo || !titulo.trim()) { pintarListas(); return; }
-    const nueva = { id: nuevoId(), titulo: aTitulo(titulo.trim()), tipo, items: [], creadaEn: new Date().toISOString(), actualizadaEn: new Date().toISOString() };
-    mutar(c, (ls) => { if (!ls.some(s => s.id === nueva.id)) ls.push({ ...nueva, items: [] }); });
-    seleccion.listaId = nueva.id;
-  } else seleccion.listaId = v;
-  recordarUltima(); guardarSel(); pintarListas(); pintarEditor(); pintarResumen();
-});
-function recordarUltima() {
-  let u = {}; try { u = JSON.parse(localStorage.getItem('nt.ultimas') || '{}'); } catch (_) { /* nada */ }
-  if (seleccion.clave && seleccion.listaId) u[seleccion.clave] = seleccion.listaId;
-  try { localStorage.setItem('nt.ultimas', JSON.stringify(u)); } catch (_) { /* nada */ }
+  pintarRutas($('ntRutas'), c.leadId ? { actual: 'notas', codigo: c.codigo, leadId: c.leadId, rut: c.rut } : {});
+  editor.remove();
+  $('ntListas').innerHTML = c.listas.length
+    ? c.listas.map(s => `<button type="button" class="nt-prov${s.id === seleccion.listaId ? ' abierta' : ''}" data-id="${escapar(s.id)}" aria-expanded="${s.id === seleccion.listaId}">
+        <span>${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(s.titulo || 'Sin título'))}</span><span class="nt-contador">${progreso(s)}</span></button>`).join('')
+    : '<p class="nt-vacio-lista">Todavía no hay listas. Crea la primera.</p>';
+  const activa = $('ntListas').querySelector('.nt-prov.abierta');
+  // El editor siempre queda en la página (oculto si no hay lista abierta).
+  if (activa) activa.after(editor); else $('ntListas').append(editor);
+  $('btnNuevaCompra').style.display = c.tipoFijo === 'nota' ? 'none' : '';
+  $('btnNuevaNota').style.display = c.tipoFijo === 'compra' ? 'none' : '';
 }
+$('ntListas').addEventListener('click', (e) => {
+  const b = e.target.closest('.nt-prov'); if (!b) return;
+  seleccion.listaId = seleccion.listaId === b.dataset.id ? '' : b.dataset.id;
+  pintarListas(); pintarEditor();
+});
 
-// Desplegables con los colores de Linence (el nativo resalta en azul)
-mejorarSelect('#ntProyecto', { buscar: true });
-mejorarSelect('#ntLista');
+function nuevaLista(tipo) {
+  const c = cont(); if (!c) return;
+  const titulo = window.prompt(tipo === 'compra' ? 'Nombre de la compra (ej. Imperial):' : 'Nombre de la nota (ej. Notas del cliente):');
+  if (!titulo || !titulo.trim()) return;
+  const nueva = { id: nuevoId(), titulo: aTitulo(titulo.trim()), tipo, items: [], creadaEn: new Date().toISOString(), actualizadaEn: new Date().toISOString() };
+  mutar(c, (ls) => { if (!ls.some(s => s.id === nueva.id)) ls.push({ ...nueva, items: [] }); });
+  seleccion.listaId = nueva.id;
+  pintarListas(); pintarEditor(); pintarResumen();
+}
+$('btnNuevaCompra').addEventListener('click', () => nuevaLista('compra'));
+$('btnNuevaNota').addEventListener('click', () => nuevaLista('nota'));
+
+$('btnNuevoProyecto').addEventListener('click', () => {
+  const nombre = window.prompt('Nombre del proyecto (ej. Notas sistema):');
+  if (!nombre || !nombre.trim()) return;
+  const clave = 'gen:' + nuevoId();
+  const c = { clave, nombre: aTitulo(nombre.trim()), tipoFijo: null, docId: null, listas: [] };
+  contenedores.set(clave, c);
+  mutar(c, () => {}); // lo guarda aunque todavía no tenga listas
+  pintarResumen(); abrir(clave);
+});
+
+const ajustarAlto = (t) => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; };
 
 // ---------- Editor de la lista elegida ----------
 function pintarEditor() {
@@ -217,10 +221,11 @@ function pintarEditor() {
     ? s.items.map(i => `<div class="nt-item${i.hecho ? ' hecho' : ''}" data-id="${escapar(i.id)}">
         <button type="button" class="nt-check" data-a="marcar" aria-label="Marcar como listo"></button>
         ${esCompra ? `<input type="text" class="i-cant" data-a="cant" maxlength="14" value="${escapar(i.cantidad || '')}" placeholder="Cant." aria-label="Cantidad">` : ''}
-        <input type="text" class="i-texto" data-a="texto" value="${escapar(i.texto)}" aria-label="Ítem">
+        <textarea class="i-texto" data-a="texto" rows="1" aria-label="Ítem">${escapar(i.texto)}</textarea>
         <button type="button" class="nt-borrar" data-a="borrar" aria-label="Eliminar ítem">×</button>
       </div>`).join('')
     : '<p class="nt-vacio-lista">Esta lista está vacía. Agrega el primer ítem arriba.</p>';
+  $('ntItems').querySelectorAll('textarea').forEach(ajustarAlto);
 }
 
 $('ntAgregar').addEventListener('submit', (e) => {
@@ -255,6 +260,8 @@ $('ntItems').addEventListener('click', (e) => {
   } else return;
   pintarListas(); pintarEditor(); pintarResumen();
 });
+$('ntItems').addEventListener('input', (e) => { if (e.target.matches('textarea')) ajustarAlto(e.target); });
+$('ntItems').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('textarea')) { e.preventDefault(); e.target.blur(); } });
 $('ntItems').addEventListener('change', (e) => {
   const campo = e.target.dataset.a; if (campo !== 'texto' && campo !== 'cant') return;
   const c = cont(), s = lista(); if (!c || !s) return;
@@ -335,36 +342,35 @@ $('btnDejar').addEventListener('click', async () => {
   pintarEditor();
 });
 
-// ---------- Resumen de pendientes de todos los clientes ----------
+// ---------- Tarjetas: una por cliente o proyecto ----------
 $('ntFiltros').addEventListener('click', (e) => {
   const b = e.target.closest('.nt-chip'); if (!b) return;
   filtro = b.dataset.f;
   $('ntFiltros').querySelectorAll('.nt-chip').forEach(x => x.classList.toggle('activo', x === b));
   pintarResumen();
 });
+$('ntBuscar').addEventListener('input', () => { busqueda = $('ntBuscar').value.trim().toLocaleLowerCase('es-CL'); pintarResumen(); });
 
 function pintarResumen() {
-  const filas = [];
-  contenedores.forEach(c => c.listas.forEach(s => {
-    if (c.terminado) return;
-    const pend = s.items.filter(i => !i.hecho && String(i.texto).trim());
-    if (!pend.length) return;
-    if (filtro !== 'todas' && s.tipo !== filtro) return;
-    filas.push({ c, s, pend });
-  }));
-  $('ntResumenVacio').style.display = filas.length ? 'none' : '';
-  $('ntResumen').innerHTML = filas.map(({ c, s, pend }) => `
-    <button type="button" class="nt-res" data-clave="${escapar(c.clave)}" data-lista="${escapar(s.id)}">
+  const tarjetas = [];
+  contenedores.forEach(c => {
+    // Los terminados solo aparecen si se buscan.
+    if (busqueda ? !c.nombre.toLocaleLowerCase('es-CL').includes(busqueda) : c.terminado) return;
+    const listas = c.listas.filter(s => filtro === 'todas' || s.tipo === filtro)
+      .map(s => ({ s, n: s.items.filter(i => !i.hecho && String(i.texto).trim()).length }));
+    const total = listas.reduce((a, x) => a + x.n, 0);
+    if (filtro !== 'todas' && !total) return;
+    tarjetas.push({ c, total, pendientes: listas.filter(x => x.n) });
+  });
+  $('ntResumenVacio').style.display = tarjetas.length ? 'none' : '';
+  $('ntResumen').innerHTML = tarjetas.map(({ c, total, pendientes }) => `
+    <button type="button" class="nt-res" data-clave="${escapar(c.clave)}">
       <div class="nt-res-cab"><strong>${escapar(c.nombre)}</strong>
-        <span class="nt-res-tipo ${s.tipo}">${s.tipo === 'compra' ? 'Compra' : 'Nota'}</span>
-        <span class="nt-res-n">${pend.length} pendiente${pend.length === 1 ? '' : 's'}</span></div>
-      <div class="nt-res-cab" style="margin-top:3px;opacity:.75">${escapar(aTitulo(s.titulo || ''))}</div>
-      <ul class="nt-res-lista">${pend.slice(0, 3).map(i => `<li>${i.cantidad ? escapar(i.cantidad) + ' ' : ''}${escapar(i.texto)}</li>`).join('')}${pend.length > 3 ? `<li>… y ${pend.length - 3} más</li>` : ''}</ul>
+        ${c.terminado ? '<span class="nt-res-tipo">Terminado</span>' : ''}
+        <span class="nt-res-n">${total ? `${total} pendiente${total === 1 ? '' : 's'}` : 'Al día'}</span></div>
+      ${pendientes.length ? `<ul class="nt-res-lista">${pendientes.map(({ s, n }) => `<li>${escapar(aTitulo(s.titulo || 'Sin título'))} (${n})</li>`).join('')}</ul>` : ''}
     </button>`).join('');
 }
 $('ntResumen').addEventListener('click', (e) => {
-  const b = e.target.closest('.nt-res'); if (!b) return;
-  seleccion = { clave: b.dataset.clave, listaId: b.dataset.lista };
-  recordarUltima(); guardarSel(); pintarProyectos(); pintarListas(); pintarEditor();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const b = e.target.closest('.nt-res'); if (b) abrir(b.dataset.clave);
 });
