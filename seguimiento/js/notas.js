@@ -9,7 +9,8 @@ import { observarSesionStaff, cerrarSesion } from './auth.js';
 import { pintarRutas } from './rutas-cliente.js?v=3';
 import {
   listarLeads, obtenerLead, guardarListasMaterialesLead,
-  listarNotas, crearNota, actualizarNota
+  listarNotas, crearNota, actualizarNota,
+  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead
 } from './firestore.js?v=20261216k';
 
 const $ = (id) => document.getElementById(id);
@@ -68,6 +69,7 @@ async function cargar() {
       .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'))
       .forEach(l => contenedores.set('lead:' + l.id, {
         clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null, codigo: l.proyectoVinculado || '', rut: l.rut || '',
+        tokenTodas: l.compartidaComprasToken || null,
         nombre: `${l.proyectoVinculado ? l.proyectoVinculado + ' · ' : ''}${aTitulo(l.nombre)}`,
         listas: Array.isArray(l.listasMateriales) ? l.listasMateriales : []
       }));
@@ -187,10 +189,13 @@ function recordarUltima() {
 function pintarEditor() {
   const s = lista(), c = cont();
   $('ntEditor').style.display = s ? '' : 'none';
+  escuchar(c);
   if (!s) return;
   const esCompra = s.tipo === 'compra';
   $('ntCant').style.display = esCompra ? '' : 'none';
   $('btnCopiar').style.display = esCompra ? '' : 'none';
+  $('btnCompartir').textContent = s.compartidaToken ? 'Reenviar enlace' : 'Compartir enlace';
+  $('btnDejar').style.display = s.compartidaToken ? '' : 'none';
   $('lnkCliente').style.display = c.leadId ? '' : 'none';
   if (c.leadId) $('lnkCliente').href = `crm.html?lead=${encodeURIComponent(c.leadId)}`;
   $('ntContador').textContent = `${progreso(s)} listos`;
@@ -229,6 +234,8 @@ $('ntItems').addEventListener('click', (e) => {
   if (btn.dataset.a === 'marcar') {
     const valor = !item.hecho;
     mutar(c, (ls) => { const it = ls.find(x => x.id === s.id)?.items.find(i => i.id === id); if (it) { it.hecho = valor; tocar(ls.find(x => x.id === s.id)); } });
+    [s.compartidaToken, s.tipo === 'compra' ? c.tokenTodas : null].filter(Boolean)
+      .forEach(t => marcarItemCompartido(t, id, valor).catch(err => console.error(err)));
   } else if (btn.dataset.a === 'borrar') {
     mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); if (sec) { sec.items = sec.items.filter(i => i.id !== id); tocar(sec); } });
   } else return;
@@ -249,6 +256,69 @@ $('btnCopiar').addEventListener('click', async () => {
   if (!pend.length) { toast('No hay ítems pendientes para copiar.', 'error'); return; }
   const texto = `*${s.titulo || 'COMPRAS'}*\n` + pend.map(i => `• ${i.cantidad ? i.cantidad + ' ' : ''}${i.texto.trim()}`).join('\n');
   try { await navigator.clipboard.writeText(texto); toast('Pendientes copiados.'); } catch { toast('No se pudo copiar.', 'error'); }
+});
+
+// ---------- Compartir por enlace ----------
+let escucha = { clave: '', cancelar: null };
+/** Trae en vivo las casillas marcadas desde los enlaces del contenedor elegido. */
+function escuchar(c) {
+  const clave = c && (c.tokenTodas || c.listas.some(s => s.compartidaToken)) ? c.clave : '';
+  if (clave === escucha.clave) return;
+  escucha.cancelar?.();
+  escucha = { clave, cancelar: null };
+  if (!clave) return;
+  escucha.cancelar = escucharListasCompartidasLead(c.leadId || c.clave, (docs) => {
+    const cambios = [];
+    docs.filter(d => d.activa).forEach(d => c.listas.forEach(s => {
+      if (d.id !== s.compartidaToken && !(d.id === c.tokenTodas && s.tipo === 'compra')) return;
+      s.items.forEach(i => {
+        const marca = d.marcas?.[i.id];
+        if (typeof marca === 'boolean' && marca !== !!i.hecho) cambios.push({ lista: s.id, item: i.id, marca });
+      });
+    }));
+    if (!cambios.length) return;
+    mutar(c, (ls) => cambios.forEach(x => {
+      const sec = ls.find(s => s.id === x.lista);
+      const it = sec?.items.find(i => i.id === x.item);
+      if (it) { it.hecho = x.marca; tocar(sec); }
+    }));
+    pintarListas(); pintarEditor(); pintarResumen();
+  }, err => console.error(err));
+}
+
+$('btnCompartir').addEventListener('click', async () => {
+  const c = cont(), s = lista(); if (!c || !s) return;
+  const items = s.items.filter(i => String(i.texto).trim())
+    .map(i => ({ id: i.id, texto: String(i.texto).trim(), cantidad: String(i.cantidad || '').trim() }));
+  if (!items.length) { toast('Agrega ítems antes de compartir.', 'error'); return; }
+  const marcas = Object.fromEntries(s.items.map(i => [i.id, !!i.hecho]));
+  const titulo = s.titulo || (s.tipo === 'compra' ? 'COMPRAS' : 'NOTAS');
+  let token;
+  try {
+    token = await compartirListaCompras({ token: s.compartidaToken || null, leadId: c.leadId || c.clave, cliente: c.nombre, titulo, items, marcas });
+  } catch (err) {
+    console.error(err); toast('No se pudo crear el enlace.', 'error'); return;
+  }
+  if (s.compartidaToken !== token) {
+    mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); if (sec) sec.compartidaToken = token; });
+    pintarEditor();
+  }
+  const url = new URL('compras.html?c=' + encodeURIComponent(token), window.location.href).href;
+  if (navigator.share) {
+    try { await navigator.share({ title: titulo, text: titulo, url }); return; }
+    catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Enlace copiado.'); }
+  catch { window.prompt('Copia el enlace:', url); }
+});
+
+$('btnDejar').addEventListener('click', async () => {
+  const c = cont(), s = lista(); if (!c || !s?.compartidaToken) return;
+  if (!window.confirm('El enlace dejará de permitir marcar. ¿Continuar?')) return;
+  try { await cerrarListaCompartida(s.compartidaToken); }
+  catch (err) { console.error(err); toast('No se pudo cerrar el enlace.', 'error'); return; }
+  mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); if (sec) delete sec.compartidaToken; });
+  pintarEditor();
 });
 
 // ---------- Resumen de pendientes de todos los clientes ----------

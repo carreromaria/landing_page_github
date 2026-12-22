@@ -68,7 +68,8 @@ function aFraseItem(texto) {
 
 function autoajustar(el) {
   el.style.height = 'auto';
-  el.style.height = el.scrollHeight + 'px';
+  // Si está oculto mide 0: se deja en automático y se reajusta al mostrarse.
+  if (el.scrollHeight) el.style.height = el.scrollHeight + 'px';
 }
 
 /**
@@ -102,6 +103,15 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     ? plegadaPorUsuario.get(nota.id)
     : (nota.items.length > 0 && nota.items.every(i => i.hecho));
   let temporizador = null;
+  // Reajusta el alto de los ítems cuando la sección se muestra o cambia de ancho.
+  if (window.ResizeObserver) {
+    let ancho = 0;
+    new ResizeObserver(([e]) => {
+      if (e.contentRect.width === ancho) return;
+      ancho = e.contentRect.width;
+      contenedor.querySelectorAll('.nm-item-texto').forEach(autoajustar);
+    }).observe(contenedor);
+  }
   let hayPendiente = false;
 
   // ---------- Guardado ----------
@@ -198,11 +208,11 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
                    placeholder="+ Agregar ítem…" aria-label="Agregar ítem" autocomplete="off">
             <button type="button" class="btn-secundario nm-btn-agregar" data-accion="agregar-item">Agregar</button>
           </div>
-          ${esCompra ? `<div class="nm-copiar-fila">
-            <button type="button" class="nm-copiar" data-accion="copiar-nota">Copiar esta lista</button>
+          <div class="nm-copiar-fila">
+            ${esCompra ? '<button type="button" class="nm-copiar" data-accion="copiar-nota">Copiar esta lista</button>' : ''}
             ${compartirLista ? `<button type="button" class="nm-copiar" data-accion="compartir-nota">${nota.compartidaToken ? 'Reenviar enlace' : 'Compartir con casillas'}</button>` : ''}
             ${compartirLista && nota.compartidaToken ? '<button type="button" class="nm-copiar nm-copiar-cerrar" data-accion="dejar-compartir">Dejar de compartir</button>' : ''}
-          </div>` : ''}
+          </div>
         </div>
       </div>`;
   }
@@ -336,7 +346,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     try {
       const token = await compartirLista({
         token: nota.compartidaToken || null, leadId, cliente: nombreCliente,
-        titulo: nota.titulo.trim() || 'COMPRAS', items, marcas
+        titulo: nota.titulo.trim() || (nota.tipo === 'compra' ? 'COMPRAS' : 'NOTAS'), items, marcas
       });
       if (nota.compartidaToken !== token) {
         nota.compartidaToken = token;
@@ -355,21 +365,21 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       return;
     }
     boton.disabled = false;
-    await entregarEnlace(enlace, nota.titulo.trim() || 'Lista de compras');
+    await entregarEnlace(enlace, nota.titulo.trim() || 'Lista compartida');
   }
 
   /** Abre el menú de compartir del celular (WhatsApp, etc.); si no existe, copia el enlace. */
   async function entregarEnlace(enlace, titulo) {
     if (navigator.share) {
       try {
-        await navigator.share({ title: titulo, text: `Lista de compras · ${titulo}`, url: enlace });
+        await navigator.share({ title: titulo, text: titulo, url: enlace });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return; // cerró el menú de compartir
       }
     }
     const ok = await copiarTexto(enlace);
-    avisar?.(ok ? 'Enlace copiado. Pégalo en WhatsApp: quien compra podrá ir marcando.' : enlace, ok ? undefined : 'info');
+    avisar?.(ok ? 'Enlace copiado. Pégalo en WhatsApp: quien lo reciba podrá ir marcando.' : enlace, ok ? undefined : 'info');
   }
 
   /** Un solo enlace con casillas para TODAS las compras (todos los proveedores). */
@@ -647,6 +657,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       plegadaPorUsuario.set(nota.id, plegar);
       const el = boton.closest('.nm-nota');
       el.classList.toggle('nm-nota-plegada', plegar);
+      el.querySelectorAll('.nm-item-texto').forEach(autoajustar);
       boton.setAttribute('aria-expanded', String(!plegar));
       return;
     }

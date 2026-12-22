@@ -160,6 +160,7 @@
 }
 
 .nm-item-texto {
+  min-height: 1.6em;
   flex: 1;
   min-width: 0;
   resize: none;
