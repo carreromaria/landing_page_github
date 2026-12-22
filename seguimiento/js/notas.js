@@ -145,7 +145,7 @@ function pintarListas() {
   const sel = $('ntLista');
   if (!c) { sel.innerHTML = '<option value="">Primero elige un proyecto</option>'; sel.disabled = true; return; }
   sel.disabled = false;
-  const opciones = c.listas.map(s => `<option value="${escapar(s.id)}">${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(s.titulo || 'Sin título')} · ${progreso(s)}</option>`);
+  const opciones = c.listas.map(s => `<option value="${escapar(s.id)}">${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(s.titulo || 'Sin título'))} · ${progreso(s)}</option>`);
   if (c.tipoFijo !== 'nota') opciones.push('<option value="+compra">+ Nueva compra</option>');
   if (c.tipoFijo !== 'compra') opciones.push('<option value="+nota">+ Nueva nota</option>');
   sel.innerHTML = `<option value="">Elige una lista…</option>${opciones.join('')}`;
@@ -273,7 +273,7 @@ function pintarResumen() {
       <div class="nt-res-cab"><strong>${escapar(c.nombre)}</strong>
         <span class="nt-res-tipo ${s.tipo}">${s.tipo === 'compra' ? 'Compra' : 'Nota'}</span>
         <span class="nt-res-n">${pend.length} pendiente${pend.length === 1 ? '' : 's'}</span></div>
-      <div class="nt-res-cab" style="margin-top:3px;opacity:.75">${escapar(s.titulo || '')}</div>
+      <div class="nt-res-cab" style="margin-top:3px;opacity:.75">${escapar(aTitulo(s.titulo || ''))}</div>
       <ul class="nt-res-lista">${pend.slice(0, 3).map(i => `<li>${i.cantidad ? escapar(i.cantidad) + ' ' : ''}${escapar(i.texto)}</li>`).join('')}${pend.length > 3 ? `<li>… y ${pend.length - 3} más</li>` : ''}</ul>
     </button>`).join('');
 }
