@@ -254,6 +254,12 @@ function renderObservaciones(p){
   document.getElementById('observacionesTexto').textContent = p.observaciones;
 }
 
+// Escapa el texto de la observación y convierte las URL en enlaces.
+function textoConEnlaces(texto){
+  const seguro = texto.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return seguro.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, url => `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+}
+
 function renderHistorial(historial){
   const list = document.getElementById('historialList');
   if (!historial.length){
@@ -268,7 +274,7 @@ function renderHistorial(historial){
         <span>${h.etapaNombre} — ${estadoLegible(h.estadoNuevo)} · ${formatearFecha(h.fecha)}</span>
         ${tieneObservacion ? '<span class="flecha">⌄</span>' : ''}
       </button>
-      ${tieneObservacion ? `<div class="historial-detalle"><div><strong>Observaciones adicionales:</strong> ${h.observacion}</div></div>` : ''}
+      ${tieneObservacion ? `<div class="historial-detalle"><div><strong>Observaciones adicionales:</strong> <span class="historial-texto">${textoConEnlaces(h.observacion.trim())}</span></div></div>` : ''}
     </li>`;
   }).join('');
 

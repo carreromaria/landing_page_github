@@ -557,6 +557,8 @@
   overflow:hidden; min-height:0;
   font-size:13px; opacity:0.75;
 }
+.historial-texto{white-space:pre-wrap; overflow-wrap:anywhere;}
+.historial-texto a{color:inherit; text-decoration:underline; text-decoration-color:var(--gold);}
 .historial-item.open .historial-detalle{grid-template-rows:1fr;}
 .historial-item.open .historial-detalle > div{padding-bottom:16px;}
 
