@@ -6,6 +6,7 @@
 // ============================================================
 
 import { observarSesionStaff, cerrarSesion } from './auth.js';
+import { mejorarSelect } from './components/dropdown-linence.js?v=2';
 import { pintarRutas } from './rutas-cliente.js?v=3';
 import {
   listarLeads, obtenerLead, guardarListasMaterialesLead,
@@ -184,6 +185,10 @@ function recordarUltima() {
   if (seleccion.clave && seleccion.listaId) u[seleccion.clave] = seleccion.listaId;
   try { localStorage.setItem('nt.ultimas', JSON.stringify(u)); } catch (_) { /* nada */ }
 }
+
+// Desplegables con los colores de Linence (el nativo resalta en azul)
+mejorarSelect('#ntProyecto', { buscar: true });
+mejorarSelect('#ntLista');
 
 // ---------- Editor de la lista elegida ----------
 function pintarEditor() {

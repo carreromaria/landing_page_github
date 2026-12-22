@@ -45,3 +45,6 @@
 .nt-res-tipo.compra{color:var(--gold)}
 .nt-res-n{opacity:.7}
 .nt-panel .rutas-cliente{margin:14px 0 0}
+
+/* Desplegables de Proyecto y Lista */
+.nt-panel .ln-dropdown-trigger{padding:12px;border-color:var(--gold-line);border-radius:8px;font-size:15px}

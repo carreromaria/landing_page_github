@@ -219,7 +219,7 @@ function crearDropdown(config) {
           data-valor="${String(op.valor).replace(/"/g, '&quot;')}"
           aria-selected="${String(op.valor) === String(valorActual)}"
           class="${String(op.valor) === String(valorActual) ? 'seleccionado' : ''}${op.deshabilitado ? ' deshabilitada' : ''}">
-        ${op.texto}
+        ${String(op.texto).replace(/&/g, '&amp;').replace(/</g, '&lt;')}
       </li>
     `).join(''));
   }
