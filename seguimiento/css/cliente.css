@@ -550,11 +550,15 @@
 .historial-toggle .flecha{transition:transform .3s ease; color:var(--gold);}
 .historial-item.open .historial-toggle .flecha{transform:rotate(180deg);}
 .historial-detalle{
-  max-height:0; overflow:hidden;
-  transition:max-height .35s ease;
+  display:grid; grid-template-rows:0fr;
+  transition:grid-template-rows .35s ease;
+}
+.historial-detalle > div{
+  overflow:hidden; min-height:0;
   font-size:13px; opacity:0.75;
 }
-.historial-item.open .historial-detalle{max-height:120px; padding-bottom:16px;}
+.historial-item.open .historial-detalle{grid-template-rows:1fr;}
+.historial-item.open .historial-detalle > div{padding-bottom:16px;}
 
 /* ---------- Footer ---------- */
 .cliente-footer{

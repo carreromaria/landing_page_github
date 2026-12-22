@@ -268,7 +268,7 @@ function renderHistorial(historial){
         <span>${h.etapaNombre} — ${estadoLegible(h.estadoNuevo)} · ${formatearFecha(h.fecha)}</span>
         ${tieneObservacion ? '<span class="flecha">⌄</span>' : ''}
       </button>
-      ${tieneObservacion ? `<div class="historial-detalle"><strong>Observaciones adicionales:</strong> ${h.observacion}</div>` : ''}
+      ${tieneObservacion ? `<div class="historial-detalle"><div><strong>Observaciones adicionales:</strong> ${h.observacion}</div></div>` : ''}
     </li>`;
   }).join('');
 
