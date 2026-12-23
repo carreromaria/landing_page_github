@@ -67,3 +67,10 @@
 .nt-nuevas{display:flex;flex-wrap:wrap;gap:8px}
 .nt-item textarea.i-texto{border:none;background:transparent;resize:none;overflow:hidden;font:inherit;font-size:16px;line-height:1.4;min-width:0;padding:2px 0}
 @media (max-width:480px){.nt-agregar{flex-wrap:wrap}.nt-agregar .btn-primario{width:100%}}
+
+/* Editar, eliminar y compartir */
+.nt-fila{display:flex;align-items:center;gap:4px}
+.nt-fila .nt-prov{flex:1;min-width:0}
+.nt-accion{flex:0 0 auto;border:none;background:none;cursor:pointer;font-size:16px;padding:8px 6px}
+.nt-modal-cab h2{flex:1;min-width:0}
+.nt-todas{width:100%;margin-top:12px}

@@ -11,7 +11,8 @@ import { pintarRutas } from './rutas-cliente.js?v=3';
 import {
   listarLeads, obtenerLead, guardarListasMaterialesLead,
   listarNotas, crearNota, actualizarNota,
-  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead, obtenerProyecto
+  compartirListaCompras, marcarItemCompartido, cerrarListaCompartida, escucharListasCompartidasLead, obtenerProyecto,
+  guardarEnlaceComprasLead
 } from './firestore.js?v=20261216k';
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +66,7 @@ async function cargar() {
     const [leads, docs] = await Promise.all([listarLeads(), listarNotas()]);
     GENERALES.forEach(g => {
       const d = docs.find(x => x.contenedor === g.clave);
-      contenedores.set(g.clave, { ...g, docId: d?.id || null, listas: Array.isArray(d?.listas) ? d.listas : [] });
+      contenedores.set(g.clave, { ...g, nombre: d?.titulo || g.nombre, docId: d?.id || null, listas: Array.isArray(d?.listas) ? d.listas : [] });
     });
     // Proyectos propios creados desde esta vista
     docs.filter(d => String(d.contenedor).startsWith('gen:') && !contenedores.has(d.contenedor))
@@ -164,19 +165,90 @@ function pintarListas() {
   pintarRutas($('ntRutas'), c.leadId ? { actual: 'notas', codigo: c.codigo, leadId: c.leadId, rut: c.rut } : {});
   editor.remove();
   $('ntListas').innerHTML = c.listas.length
-    ? c.listas.map(s => `<button type="button" class="nt-prov${s.id === seleccion.listaId ? ' abierta' : ''}" data-id="${escapar(s.id)}" aria-expanded="${s.id === seleccion.listaId}">
-        <span>${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(s.titulo || 'Sin título'))}</span><span class="nt-contador">${progreso(s)}</span></button>`).join('')
+    ? c.listas.map(s => `<div class="nt-fila">
+        <button type="button" class="nt-prov${s.id === seleccion.listaId ? ' abierta' : ''}" data-id="${escapar(s.id)}" aria-expanded="${s.id === seleccion.listaId}">
+          <span>${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(s.titulo || 'Sin título'))}</span><span class="nt-contador">${progreso(s)}</span></button>
+        <button type="button" class="nt-accion" data-editar="${escapar(s.id)}" aria-label="Cambiar nombre" title="Cambiar nombre">✏️</button>
+        <button type="button" class="nt-accion" data-eliminar="${escapar(s.id)}" aria-label="Eliminar lista" title="Eliminar lista">🗑️</button>
+      </div>`).join('')
     : '<p class="nt-vacio-lista">Todavía no hay listas. Crea la primera.</p>';
   const activa = $('ntListas').querySelector('.nt-prov.abierta');
   // El editor siempre queda en la página (oculto si no hay lista abierta).
-  if (activa) activa.after(editor); else $('ntListas').append(editor);
+  if (activa) activa.parentElement.after(editor); else $('ntListas').append(editor);
   $('btnNuevaCompra').style.display = c.tipoFijo === 'nota' ? 'none' : '';
   $('btnNuevaNota').style.display = c.tipoFijo === 'compra' ? 'none' : '';
+  // El nombre de los clientes viene del CRM; los demás se pueden cambiar aquí.
+  $('btnRenombrar').style.display = c.leadId ? 'none' : '';
+  $('btnTodas').style.display = c.leadId && c.listas.some(s => s.tipo === 'compra' && s.items.length) ? '' : 'none';
 }
 $('ntListas').addEventListener('click', (e) => {
+  const editar = e.target.closest('[data-editar]');
+  if (editar) { renombrarLista(editar.dataset.editar); return; }
+  const eliminar = e.target.closest('[data-eliminar]');
+  if (eliminar) { eliminarLista(eliminar.dataset.eliminar); return; }
   const b = e.target.closest('.nt-prov'); if (!b) return;
   seleccion.listaId = seleccion.listaId === b.dataset.id ? '' : b.dataset.id;
   pintarListas(); pintarEditor();
+});
+
+function renombrarLista(id) {
+  const c = cont(), s = c?.listas.find(x => x.id === id); if (!s) return;
+  const titulo = window.prompt('Nuevo nombre de la lista:', s.titulo || '')?.trim();
+  if (!titulo) return;
+  mutar(c, (ls) => { const sec = ls.find(x => x.id === id); if (sec) { sec.titulo = aTitulo(titulo); tocar(sec); } });
+  pintarListas(); pintarEditor(); pintarResumen();
+}
+
+function eliminarLista(id) {
+  const c = cont(), s = c?.listas.find(x => x.id === id); if (!s) return;
+  const n = s.items.length;
+  if (!window.confirm(`¿Eliminar la lista «${s.titulo || 'Sin título'}» con ${n} ítem${n === 1 ? '' : 's'}? No se puede deshacer.`)) return;
+  if (s.compartidaToken) cerrarListaCompartida(s.compartidaToken).catch(err => console.error(err));
+  mutar(c, (ls) => { const i = ls.findIndex(x => x.id === id); if (i >= 0) ls.splice(i, 1); });
+  if (seleccion.listaId === id) seleccion.listaId = '';
+  pintarListas(); pintarEditor(); pintarResumen();
+}
+
+$('btnRenombrar').addEventListener('click', () => {
+  const c = cont(); if (!c || c.leadId) return;
+  const nombre = window.prompt('Nuevo nombre:', c.nombre)?.trim();
+  if (!nombre) return;
+  c.nombre = aTitulo(nombre);
+  cola = cola.then(async () => {
+    if (c.docId) await actualizarNota(c.docId, { titulo: c.nombre, nombre: c.nombre });
+    else await guardarListas(c, c.listas);
+  }).catch(err => { console.error(err); toast('No se pudo guardar el nombre.', 'error'); });
+  $('ntModalTitulo').textContent = c.nombre;
+  pintarResumen();
+});
+
+async function enviarEnlace(token, titulo) {
+  const url = new URL('compras.html?c=' + encodeURIComponent(token), window.location.href).href;
+  if (navigator.share) {
+    try { await navigator.share({ title: titulo, text: titulo, url }); return; }
+    catch (err) { if (err?.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast('Enlace copiado. Pégalo en WhatsApp.'); }
+  catch { window.prompt('Copia el enlace:', url); }
+}
+
+// Un solo enlace con todas las compras del cliente (el mismo que usa el CRM)
+$('btnTodas').addEventListener('click', async () => {
+  const c = cont(); if (!c?.leadId) return;
+  const compras = c.listas.filter(s => s.tipo === 'compra' && s.items.some(i => String(i.texto).trim()));
+  if (!compras.length) return;
+  const secciones = compras.map(s => ({
+    notaId: s.id, titulo: s.titulo || 'COMPRAS',
+    items: s.items.filter(i => String(i.texto).trim()).map(i => ({ id: i.id, texto: String(i.texto).trim(), cantidad: String(i.cantidad || '').trim() }))
+  }));
+  const marcas = Object.fromEntries(compras.flatMap(s => s.items.map(i => [i.id, !!i.hecho])));
+  try {
+    const token = await compartirListaCompras({ token: c.tokenTodas || null, leadId: c.leadId, cliente: c.nombre, titulo: 'LISTA DE COMPRAS', secciones, marcas, tipo: 'todas' });
+    if (c.tokenTodas !== token) { c.tokenTodas = token; await guardarEnlaceComprasLead(c.leadId, token); escuchar(c); }
+    await enviarEnlace(token, 'Todas las compras');
+  } catch (err) {
+    console.error(err); toast('No se pudo crear el enlace.', 'error');
+  }
 });
 
 function nuevaLista(tipo) {
@@ -212,7 +284,7 @@ function pintarEditor() {
   const esCompra = s.tipo === 'compra';
   $('ntCant').style.display = esCompra ? '' : 'none';
   $('btnCopiar').style.display = esCompra ? '' : 'none';
-  $('btnCompartir').textContent = s.compartidaToken ? 'Reenviar enlace' : 'Compartir enlace';
+  $('btnCompartir').textContent = s.compartidaToken ? 'Reenviar por WhatsApp' : 'Compartir por WhatsApp';
   $('btnDejar').style.display = s.compartidaToken ? '' : 'none';
   $('lnkCliente').style.display = c.leadId ? '' : 'none';
   if (c.leadId) $('lnkCliente').href = `crm.html?lead=${encodeURIComponent(c.leadId)}`;
@@ -324,13 +396,7 @@ $('btnCompartir').addEventListener('click', async () => {
     mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); if (sec) sec.compartidaToken = token; });
     pintarEditor();
   }
-  const url = new URL('compras.html?c=' + encodeURIComponent(token), window.location.href).href;
-  if (navigator.share) {
-    try { await navigator.share({ title: titulo, text: titulo, url }); return; }
-    catch (err) { if (err?.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(url); toast('Enlace copiado.'); }
-  catch { window.prompt('Copia el enlace:', url); }
+  await enviarEnlace(token, titulo);
 });
 
 $('btnDejar').addEventListener('click', async () => {

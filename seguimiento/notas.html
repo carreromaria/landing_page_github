@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/variables.css">
 <link rel="stylesheet" href="css/dashboard.css?v=2">
 <link rel="stylesheet" href="css/catalogo-servicios.css?v=4">
-<link rel="stylesheet" href="css/notas.css?v=5">
+<link rel="stylesheet" href="css/notas.css?v=6">
 <link rel="stylesheet" href="css/rutas-cliente.css?v=2">
 <link rel="stylesheet" href="css/linence-ui.css?v=6">
 </head>
@@ -86,6 +86,7 @@
       <div class="nt-modal-caja" role="dialog" aria-modal="true" aria-labelledby="ntModalTitulo">
         <div class="nt-modal-cab">
           <h2 id="ntModalTitulo"></h2>
+          <button type="button" class="nt-accion" id="btnRenombrar" aria-label="Cambiar nombre" title="Cambiar nombre">✏️</button>
           <button type="button" class="nt-modal-cerrar" id="ntCerrar" aria-label="Cerrar">×</button>
         </div>
         <nav class="rutas-cliente" id="ntRutas"></nav>
@@ -94,6 +95,7 @@
           <button type="button" class="nt-chip" id="btnNuevaCompra">+ Nueva compra</button>
           <button type="button" class="nt-chip" id="btnNuevaNota">+ Nueva nota</button>
         </div>
+        <button type="button" class="btn-primario nt-todas" id="btnTodas">Compartir todas las compras por WhatsApp</button>
       <div id="ntEditor" style="display:none;">
         <form class="nt-agregar" id="ntAgregar" autocomplete="off">
           <input type="text" id="ntCant" class="nt-cant" maxlength="14" placeholder="Cant.">
@@ -103,7 +105,7 @@
         <div class="nt-barra">
           <span id="ntContador" class="nt-contador"></span>
           <button type="button" class="nt-link" id="btnCopiar">Copiar pendientes</button>
-          <button type="button" class="nt-link" id="btnCompartir">Compartir enlace</button>
+          <button type="button" class="nt-link" id="btnCompartir">Compartir por WhatsApp</button>
           <button type="button" class="nt-link" id="btnDejar" style="display:none;">Dejar de compartir</button>
           <a class="nt-link" id="lnkCliente" href="#">Abrir cliente ↗</a>
         </div>
@@ -116,7 +118,7 @@
 
 <div id="catToast"></div>
 
-<script type="module" src="js/notas.js?v=20261222d"></script>
+<script type="module" src="js/notas.js?v=20261223a"></script>
 <script type="module" src="js/campanita.js?v=20261216k"></script>
 </body>
 </html>
