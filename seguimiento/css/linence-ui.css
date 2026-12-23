@@ -409,3 +409,13 @@
     text-overflow: ellipsis;
   }
 }
+
+/* Safari (iPhone) pinta en azul el texto de fechas y horas: se usa el color Linence */
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]{
+  -webkit-appearance:none; appearance:none;
+  color:var(--ink, #151314); -webkit-text-fill-color:var(--ink, #151314);
+  accent-color:var(--gold, #d6a52d);
+  min-height:42px;
+}
+input::-webkit-date-and-time-value{color:var(--ink, #151314);}
+input[type="checkbox"], input[type="radio"]{accent-color:var(--gold, #d6a52d);}
