@@ -992,3 +992,26 @@ body { overflow-x: visible; }
 .cot-items-pred-titulo{width:100%;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a7a5a}
 .cot-items-predeterminados select{padding:9px 12px;border:1px solid var(--gold-line);border-radius:8px;background:#fff;font:inherit}
 .cot-items-predeterminados .btn-secundario{font-size:13px}
+
+/* Calendario de entregas */
+.ce-caja{border:1px solid var(--gold-line,#e8d3a0);border-radius:12px;background:#fff;padding:12px;margin:0 0 18px;max-width:460px}
+.ce-cab{display:flex;justify-content:space-between;align-items:center}
+.ce-cab strong{display:inline-block}
+.ce-cab strong::first-letter{text-transform:uppercase}
+.ce-cab button{border:none;background:none;font-size:24px;padding:2px 14px;cursor:pointer;color:#151314}
+.ce-grilla{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:8px 0;text-align:center}
+.ce-grilla em{font-style:normal;font-size:11px;color:#8a8175}
+.ce-dia{border:2px solid transparent;border-radius:8px;background:#f9f7f2;color:#151314;font:inherit;font-size:13px;padding:7px 0;cursor:pointer}
+.ce-dia.cotizada,.ce-leyenda .cotizada::before{background:#d6a52d}
+.ce-dia.ganada,.ce-leyenda .ganada::before{background:#2f7d4a}
+.ce-dia.ganada,.ce-dia.ambas{color:#fff}
+.ce-dia.ambas{background:linear-gradient(135deg,#2f7d4a 50%,#d6a52d 50%)}
+.ce-dia.actual{border-color:#151314;font-weight:700}
+.ce-dia.elegido{box-shadow:0 0 0 2px #151314 inset}
+.ce-leyenda{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}
+.ce-leyenda span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.ce-leyenda .actual::before{border:2px solid #151314;width:6px;height:6px}
+.ce-lista{list-style:none;padding:0;margin:8px 0 0;font-size:12px}
+.ce-lista li{padding:3px 0 3px 8px;border-left:3px solid transparent}
+.ce-lista li.cotizada{border-color:#d6a52d}
+.ce-lista li.ganada{border-color:#2f7d4a}

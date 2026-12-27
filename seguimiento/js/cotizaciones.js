@@ -24,6 +24,7 @@ import {
   actualizarPlantillaDescripcion, actualizarSeleccionPlantillaDescripcion, actualizarItemsPlantilla,
   listarUsuariosStaff, sincronizarFechaInstalacionProyecto
 } from './firestore.js?v=20261216k';
+import { mostrarCalendarioEntregas } from './calendario-entregas.js?v=1';
 import { mejorarSelect } from './components/dropdown-linence.js';
 // El diseño de los documentos CT y DC vive en un solo archivo compartido
 // con el módulo Documentación (js/documentos-cotizacion.js).
@@ -545,10 +546,13 @@ async function inicializarEditor() {
   opcionActual = opcionDesdeURL || 'A';
 
   await cargarCotizacionVigente();
+  mostrarCalendarioEntregas(leadId);
   cargarVersionesAnteriores();
 }
 
 async function cargarCotizacionVigente() {
+  // Repinta el calendario cuando ya se cargaron las fechas (p. ej. al cambiar de opción).
+  setTimeout(() => { if (document.querySelector('.ce-caja')) mostrarCalendarioEntregas(leadId); }, 800);
   opcionesLead = await listarOpcionesVigentesPorLead(leadId);
 
   // Si la URL no trae opción, se abre la principal (aprobada o más reciente).
