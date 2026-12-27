@@ -2,7 +2,7 @@
 // Amarillo: entrega estimada de cotizaciones enviadas (lead en «Propuesta enviada» o «Negociación»).
 // Verde: instalaciones de proyectos ganados (fecha del proyecto y visitas de instalación de la Agenda).
 // Borde negro: la cotización que se está editando.
-import { listarLeads, escucharProyectos, escucharCotizacionesVigentes, escucharEventos } from './firestore.js?v=20261216k';
+import { listarLeads, escucharProyectos, escucharCotizacionesVigentes, escucharEventos, obtenerFechaInstalacionLead } from './firestore.js?v=20261216k';
 
 const ENVIADAS = ['Propuesta enviada', 'Negociación'];
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -13,6 +13,16 @@ const corta = (s) => local(s).toLocaleDateString('es-CL', { day: 'numeric', mont
 
 let leadActualId = '';
 let leads = new Map(), cotizaciones = [], proyectos = [], eventos = [];
+// Fecha de instalación de cada proyecto con la misma regla que usa la ficha del CRM.
+const fechasCrm = new Map();
+async function actualizarFechasCrm() {
+  await Promise.all(proyectos.map(async p => {
+    const lead = leads.get(p.leadOrigenId) || [...leads.values()].find(l => l.proyectoVinculado === p.codigo);
+    if (!lead) return;
+    try { fechasCrm.set(p.codigo, await obtenerFechaInstalacionLead(lead)); } catch (err) { console.error(err); }
+  }));
+  pintar();
+}
 let mes = null, elegido = '', ultimoInicio = '';
 let caja = null;
 
@@ -36,7 +46,11 @@ function rangos() {
     if (ENVIADAS.includes(lead.etapa)) agregar('cotizada', c.fechaEntregaInicio, c.fechaEntregaFin, lead.nombre);
     else if (lead.etapa === 'Ganado' && !lead.proyectoVinculado) agregar('ganada', c.fechaEntregaInicio, c.fechaEntregaFin, lead.nombre);
   });
-  proyectos.forEach(p => agregar('ganada', aTexto(p.fechaEstimadaInicio), aTexto(p.fechaEstimadaFin), `${p.codigo} · ${p.cliente || p.nombreCliente || leads.get(p.leadOrigenId)?.nombre || ''}`));
+  proyectos.forEach(p => {
+    const crm = fechasCrm.get(p.codigo);
+    const hayCrm = crm && (crm.inicio || crm.fin);
+    agregar('ganada', hayCrm ? crm.inicio : aTexto(p.fechaEstimadaInicio), hayCrm ? crm.fin : aTexto(p.fechaEstimadaFin), `${p.codigo} · ${p.cliente || p.nombreCliente || leads.get(p.leadOrigenId)?.nombre || ''}`);
+  });
   eventos.filter(e => e.tipo === 'instalacion' && e.estado !== 'cancelado')
     .forEach(e => agregar('ganada', aTexto(e.proximaFecha || e.fecha), '', e.titulo || e.proyectoCodigo || 'Instalación'));
   return out;
@@ -94,6 +108,6 @@ export async function mostrarCalendarioEntregas(leadId) {
   pintar();
   try { leads = new Map((await listarLeads()).map(l => [l.id, l])); } catch (err) { console.error(err); }
   escucharCotizacionesVigentes((x) => { cotizaciones = x; pintar(); });
-  escucharProyectos((x) => { proyectos = x; pintar(); });
+  escucharProyectos((x) => { proyectos = x; pintar(); actualizarFechasCrm(); });
   escucharEventos((x) => { eventos = x; pintar(); });
 }
