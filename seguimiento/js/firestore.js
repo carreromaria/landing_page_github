@@ -952,6 +952,18 @@ export async function compartirListaCompras({ token, leadId, cliente, titulo, it
   if (items) contenido.items = items;
   if (secciones) contenido.secciones = secciones;
   if (tipo) contenido.tipo = tipo;
+  // Datos del proyecto para el encabezado del enlace (la página pública no puede leer leads ni proyectos).
+  try {
+    const lead = leadId && !String(leadId).includes(':') ? await obtenerLead(leadId) : null;
+    if (lead) {
+      const fecha = await obtenerFechaInstalacionLead(lead).catch(() => null);
+      contenido.codigoProyecto = lead.proyectoVinculado || '';
+      contenido.instalacionInicio = fecha?.inicio || '';
+      contenido.instalacionFin = fecha?.fin || '';
+    }
+  } catch (err) {
+    console.warn('No pudimos agregar los datos del proyecto al enlace:', err);
+  }
   if (existente && existente.exists()) {
     await updateDoc(ref, contenido);
   } else {

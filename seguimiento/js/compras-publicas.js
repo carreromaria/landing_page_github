@@ -32,6 +32,16 @@ function mensaje(texto) {
   app.innerHTML = `<p class="cp-mensaje">${esc(texto)}</p>`;
 }
 
+// 'AAAA-MM-DD' → «14 de enero de 2027»
+function fechaLarga(s) {
+  const [a, m, d] = String(s).slice(0, 10).split('-').map(Number);
+  return a && m && d ? new Date(a, m - 1, d).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+}
+function textoInstalacion() {
+  const a = fechaLarga(datos.instalacionInicio || datos.instalacionFin), b = fechaLarga(datos.instalacionFin);
+  return !a ? '' : b && b !== a ? `${a} al ${b}` : a;
+}
+
 function filaItem(i) {
   return `
         <button type="button" class="cp-item${marcas[i.id] === true ? ' cp-hecho' : ''}" data-id="${esc(i.id)}" role="checkbox" aria-checked="${marcas[i.id] === true}">
@@ -50,9 +60,18 @@ function dibujar() {
   const hechos = todos.filter(i => marcas[i.id] === true).length;
   const variasSecciones = secciones.length > 1 || (datos.secciones && datos.secciones.length);
   app.innerHTML = `
-    ${datos.cliente ? `<div class="cp-cliente">${esc(datos.cliente)}</div>` : ''}
-    <h1 class="cp-titulo">${esc(datos.titulo || 'Lista de compras')}</h1>
-    <span class="cp-progreso">${hechos}/${todos.length}</span>
+    <header class="cp-ficha">
+      ${datos.cliente ? `<div class="cp-rotulo">Cliente</div><div class="cp-cliente">${esc(datos.cliente)}</div>` : ''}
+      ${datos.codigoProyecto || textoInstalacion() ? `<dl class="cp-datos">
+        ${datos.codigoProyecto ? `<div><dt>Proyecto</dt><dd>${esc(datos.codigoProyecto)}</dd></div>` : ''}
+        ${textoInstalacion() ? `<div><dt>Instalación</dt><dd>${esc(textoInstalacion())}</dd></div>` : ''}
+      </dl>` : ''}
+    </header>
+    <div class="cp-encabezado">
+      <h1 class="cp-titulo">${esc(datos.titulo || 'Lista de compras')}</h1>
+      <span class="cp-progreso">${hechos}/${todos.length}</span>
+    </div>
+    <div class="cp-avance"><span style="width:${todos.length ? Math.round(hechos * 100 / todos.length) : 0}%"></span></div>
     ${datos.activa === false ? '<div class="cp-cerrada">Esta lista fue cerrada: ya no se pueden marcar casillas.</div>' : ''}
     ${secciones.map(sec => {
       const items = sec.items || [];
