@@ -992,3 +992,4 @@ body { overflow-x: visible; }
 .cot-items-pred-titulo{width:100%;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8a7a5a}
 .cot-items-predeterminados select{padding:9px 12px;border:1px solid var(--gold-line);border-radius:8px;background:#fff;font:inherit}
 .cot-items-predeterminados .btn-secundario{font-size:13px}
+.cot-items-predeterminados .ln-dropdown{min-width:240px}

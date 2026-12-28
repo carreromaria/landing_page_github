@@ -857,11 +857,20 @@ selItemsTipo.innerHTML = selMcPlantilla.innerHTML;
 selItemsTipo.value = selMcPlantilla.value;
 selMcPlantilla.addEventListener('change', () => { selItemsTipo.value = selMcPlantilla.value; actualizarTextoBotonItems(); });
 selItemsTipo.addEventListener('change', actualizarTextoBotonItems);
-const etiquetaTipoItems = () => selItemsTipo.options[selItemsTipo.selectedIndex]?.text || 'Cocina';
+const selItemsMaterial = document.getElementById('cotItemsMaterial');
+const etiquetaTipoItems = () => {
+  const tipo = selItemsTipo.options[selItemsTipo.selectedIndex]?.text || 'Cocina';
+  return selItemsMaterial.value ? `${tipo} · ${selItemsMaterial.options[selItemsMaterial.selectedIndex].text}` : tipo;
+};
+// Cada combinación de tipo + material de cubierta guarda sus propios ítems y precios.
+const claveItems = () => selItemsMaterial.value ? `${selItemsTipo.value}|${selItemsMaterial.value}` : selItemsTipo.value;
 function actualizarTextoBotonItems() {
   btnCargarItemsTipo.textContent = `Cargar ítems de ${etiquetaTipoItems()}`;
 }
 actualizarTextoBotonItems();
+selItemsMaterial.addEventListener('change', actualizarTextoBotonItems);
+mejorarSelect('#cotItemsTipo');
+mejorarSelect('#cotItemsMaterial');
 
 const docItemsPlantilla = (tipo) =>
   catalogoDescripcionTodo.find(o => o.categoria === 'plantillasItems' && o.nombre === tipo);
@@ -886,43 +895,65 @@ function filasActualesConCodigo() {
 
 btnCargarItemsTipo.addEventListener('click', () => {
   const tipo = selItemsTipo.value;
-  const guardada = docItemsPlantilla(tipo);
-  const items = guardada ? (guardada.items || []) : (tipo === 'cocina' ? itemsInicialesCocina() : []);
+  let guardada = docItemsPlantilla(claveItems());
+  // Material sin precios guardados: se cargan los ítems generales del tipo, sin valores.
+  const sinPrecios = !guardada && !!selItemsMaterial.value;
+  if (!guardada) guardada = docItemsPlantilla(tipo);
+  let items = guardada ? (guardada.items || []) : (tipo === 'cocina' ? itemsInicialesCocina() : []);
+  if (sinPrecios) items = items.map(({ codigo, descripcion }) => ({ codigo, descripcion }));
   if (!items.length) {
-    mostrarToast(`Aún no hay ítems para ${etiquetaTipoItems()}. Arma la tabla y usa "Guardar ítems actuales como predeterminados".`, 'info', 7000);
+    mostrarToast(`Aún no hay ítems para ${etiquetaTipoItems()}. Arma la tabla con sus precios y usa "Guardar ítems actuales como predeterminados".`, 'info', 7000);
     return;
   }
-  // Se quitan las filas totalmente vacías y no se repiten los códigos que ya están en la tabla.
   filasActualesConCodigo().forEach(({ tr, codigo, descripcion }) => {
     const vacia = !codigo && !descripcion && !tr.querySelector('.cot-item-cantidad')?.value && !tr.querySelector('.cot-item-valor-unitario-input')?.value;
     if (vacia) tr.remove();
   });
-  const yaEstan = new Set(filasActualesConCodigo().map(f => f.codigo).filter(Boolean));
-  const nuevos = items.filter(i => !yaEstan.has(i.codigo));
-  nuevos.forEach(i => agregarFilaCotizacion(i));
+  // Un mismo código puede repetirse: cada fila existente se empareja una sola vez.
+  const disponibles = filasActualesConCodigo().filter(f => f.codigo);
+  let agregados = 0, actualizados = 0;
+  items.forEach(item => {
+    const i = disponibles.findIndex(f => f.codigo === item.codigo);
+    if (i < 0) { agregarFilaCotizacion(item); agregados++; return; }
+    const [fila] = disponibles.splice(i, 1);
+    if (!item.valorUnitario) return;
+    // La fila ya estaba (p. ej. se cambió de material): se actualiza precio y detalle, no la cantidad.
+    fila.tr.querySelector('.cot-item-descripcion').value = item.descripcion || fila.descripcion;
+    fila.tr.querySelector('.cot-item-valor-unitario-input').value = formatearMilesInput(String(item.valorUnitario));
+    actualizados++;
+  });
   if (!cotizacionItemsBody.querySelector('tr')) agregarFilaCotizacion();
   actualizarBotonesOrden();
   recalcularCotizacion();
-  mostrarToast(nuevos.length
-    ? `Se agregaron ${nuevos.length} ítems de ${etiquetaTipoItems()}. Completa cantidades y valores.`
-    : 'Todos esos ítems ya estaban en la tabla.', nuevos.length ? 'ok' : 'info', 4500);
+  if (sinPrecios) {
+    mostrarToast(`${etiquetaTipoItems()} aún no tiene precios guardados. Complétalos y usa "Guardar ítems actuales como predeterminados".`, 'info', 7000);
+  } else {
+    mostrarToast(agregados || actualizados
+      ? `${etiquetaTipoItems()}: ${agregados} ítems agregados${actualizados ? ` y ${actualizados} con precio actualizado` : ''}. Revisa las cantidades.`
+      : 'Todos esos ítems ya estaban en la tabla.', agregados || actualizados ? 'ok' : 'info', 4500);
+  }
 });
 
 btnGuardarItemsTipo.addEventListener('click', async () => {
-  const tipo = selItemsTipo.value;
-  const items = filasActualesConCodigo().filter(f => f.codigo).map(f => ({ codigo: f.codigo, descripcion: f.descripcion }));
+  const clave = claveItems();
+  const items = filasActualesConCodigo().filter(f => f.codigo).map(f => ({
+    codigo: f.codigo,
+    descripcion: f.descripcion,
+    valorUnitario: parsearMonto(f.tr.querySelector('.cot-item-valor-unitario-input').value) || 0
+  }));
   if (!items.length) {
     mostrarToast('Agrega primero los ítems que quieres dejar como predeterminados.', 'info');
     return;
   }
-  const propia = docItemsPlantilla(tipo);
-  if (!window.confirm(`${propia ? 'Esto reemplaza los' : 'Se guardarán estos'} ${items.length} ítems predeterminados de ${etiquetaTipoItems()}. Se guardan solo códigos y descripciones, sin cantidades ni valores. ¿Continuar?`)) return;
+  const propia = docItemsPlantilla(clave);
+  const sinValor = items.filter(i => !i.valorUnitario).length;
+  if (!window.confirm(`${propia ? 'Esto reemplaza los' : 'Se guardarán estos'} ${items.length} ítems de ${etiquetaTipoItems()} con sus precios (sin cantidades).${sinValor ? ` Ojo: ${sinValor} no tienen precio.` : ''} ¿Continuar?`)) return;
   btnGuardarItemsTipo.disabled = true;
   try {
     if (propia) await actualizarItemsPlantilla(propia.id, items);
-    else await crearOpcionCatalogoDescripcion({ categoria: 'plantillasItems', nombre: tipo, items });
+    else await crearOpcionCatalogoDescripcion({ categoria: 'plantillasItems', nombre: clave, items });
     await recargarCatalogoDescripcion();
-    mostrarToast(`Guardado: ${items.length} ítems predeterminados de ${etiquetaTipoItems()}.`);
+    mostrarToast(`Guardado: ${items.length} ítems y precios de ${etiquetaTipoItems()}.`);
   } catch (err) {
     console.error(err);
     mostrarToast(err?.code === 'permission-denied' ? 'No tienes permiso para guardar predeterminados.' : 'No se pudo guardar. Intenta de nuevo.', 'error', 5000);
