@@ -85,7 +85,7 @@ function autoajustar(el) {
  * @param {Function} [opciones.guardarEnlaceTodas] Guarda en el lead el enlace de "todas las compras".
  * @param {Function} [opciones.escucharCompartidas] Escucha en vivo las casillas marcadas desde el enlace.
  */
-export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPredeterminado, guardarPredeterminado, compartirLista, marcarCompartido, cerrarCompartida, escucharCompartidas, guardarEnlaceTodas }) {
+export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPredeterminado, guardarPredeterminado, compartirLista, marcarCompartido, cerrarCompartida, escucharCompartidas, guardarEnlaceTodas, guardarEnlaceTodo }) {
   let leadId = null;
   let tipoCodigo = 'GENERAL';
   let tipoEtiqueta = '';
@@ -95,6 +95,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   let plegado = false;
   try { plegado = localStorage.getItem('crm.notasMaterialesPlegado') === '1'; } catch (_) { /* sin almacenamiento */ }
   let tokenTodas = null; // enlace único con TODAS las compras del cliente
+  let tokenTodo = null;  // enlace único con las compras Y las notas
   let listas = [];
   // Plegado de cada sección: por defecto se pliegan las que ya están completas (todo tachado) y se dejan
   // abiertas las que tienen ítems por completar. Lo que el usuario abre o cierra a mano se respeta.
@@ -242,8 +243,10 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
           <a href="#" class="crm-cotizacion-nueva-opcion" data-accion="nueva-compra">+ Nueva compra</a>
           <a href="#" class="crm-cotizacion-nueva-opcion" data-accion="nueva-nota">+ Nueva nota</a>
           ${listas.some(n => n.tipo === 'compra') ? '<a href="#" class="crm-cotizacion-nueva-opcion" data-accion="copiar-todo">Copiar todas las compras</a>' : ''}
-          ${compartirLista && listas.some(n => n.tipo === 'compra') ? `<a href="#" class="crm-cotizacion-nueva-opcion" data-accion="compartir-todas">${tokenTodas ? 'Reenviar enlace de todas' : 'Compartir todas con casillas'}</a>` : ''}
+          ${compartirLista && listas.some(n => n.tipo === 'compra') ? `<a href="#" class="crm-cotizacion-nueva-opcion" data-accion="compartir-todas">${tokenTodas ? 'Reenviar todas las compras' : 'Compartir todas las compras'}</a>` : ''}
           ${compartirLista && tokenTodas && listas.some(n => n.tipo === 'compra') ? '<a href="#" class="crm-cotizacion-nueva-opcion nm-enlace-cerrar" data-accion="dejar-compartir-todas">Dejar de compartir todas</a>' : ''}
+          ${compartirLista && listas.length ? `<a href="#" class="crm-cotizacion-nueva-opcion" data-accion="compartir-todo">${tokenTodo ? 'Reenviar compras y notas' : 'Compartir compras y notas'}</a>` : ''}
+          ${compartirLista && tokenTodo && listas.length ? '<a href="#" class="crm-cotizacion-nueva-opcion nm-enlace-cerrar" data-accion="dejar-compartir-todo">Dejar de compartir compras y notas</a>' : ''}
         </span>
         <span class="nm-estado" aria-live="polite"></span>
       </div>
@@ -289,8 +292,8 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     docs.forEach(d => {
       if (!d.activa) return;
       const esTodas = d.id === tokenTodas;
-      const notas = esTodas
-        ? listas.filter(n => n.tipo === 'compra')
+      const notas = d.id === tokenTodo ? listas
+        : esTodas ? listas.filter(n => n.tipo === 'compra')
         : listas.filter(n => n.compartidaToken === d.id);
       notas.forEach(nota => {
         let cambioNota = false;
@@ -305,9 +308,9 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
             fila.querySelector('.nm-check')?.setAttribute('aria-checked', marca ? 'true' : 'false');
           }
           // Si el ítem está también en el otro enlace (lista sola / todas), se refleja allí
-          const otro = esTodas ? nota.compartidaToken : tokenTodas;
-          if (otro && marcarCompartido) {
-            marcarCompartido(otro, item.id, marca).catch(err => console.error('No pudimos reflejar la casilla en el otro enlace:', err));
+          if (marcarCompartido) {
+            enlacesDe(nota).filter(t => t !== d.id).forEach(t =>
+              marcarCompartido(t, item.id, marca).catch(err => console.error('No pudimos reflejar la casilla en el otro enlace:', err)));
           }
         });
         if (cambioNota) {
@@ -320,13 +323,18 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     if (cambio) programarGuardado();
   }
 
+  /** Enlaces en los que aparece una lista. */
+  function enlacesDe(nota) {
+    return [nota.compartidaToken, nota.tipo === 'compra' ? tokenTodas : null, tokenTodo].filter(Boolean);
+  }
+
   function detenerEscucha() {
     if (cancelarEscucha) { cancelarEscucha(); cancelarEscucha = null; }
   }
 
   function iniciarEscucha() {
     detenerEscucha();
-    if (!escucharCompartidas || !leadId || !(tokenTodas || listas.some(n => n.compartidaToken))) return;
+    if (!escucharCompartidas || !leadId || !(tokenTodas || tokenTodo || listas.some(n => n.compartidaToken))) return;
     const idLead = leadId;
     cancelarEscucha = escucharCompartidas(idLead, docs => aplicarCompartidas(docs, idLead), err => console.error('No pudimos escuchar las listas compartidas:', err));
   }
@@ -383,6 +391,57 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   }
 
   /** Un solo enlace con casillas para TODAS las compras (todos los proveedores). */
+  async function compartirTodo(boton) {
+    const conItems = listas.filter(n => n.items.some(i => String(i.texto || '').trim()));
+    if (!conItems.length) { avisar?.('Agrega ítems antes de compartir.', 'info'); return; }
+    const secciones = conItems.map(n => ({
+      notaId: n.id,
+      titulo: n.titulo.trim() || (n.tipo === 'compra' ? 'COMPRAS' : 'NOTAS'),
+      items: n.items.filter(i => String(i.texto || '').trim())
+        .map(i => ({ id: i.id, texto: String(i.texto).trim(), cantidad: String(i.cantidad || '').trim() }))
+    }));
+    const marcas = {};
+    conItems.forEach(n => n.items.forEach(i => { marcas[i.id] = !!i.hecho; }));
+    boton.disabled = true;
+    let enlace;
+    try {
+      const token = await compartirLista({
+        token: tokenTodo || null, leadId, cliente: nombreCliente,
+        titulo: 'COMPRAS Y NOTAS', secciones, marcas, tipo: 'todo'
+      });
+      if (tokenTodo !== token) {
+        tokenTodo = token;
+        await guardarEnlaceTodo?.(leadId, token);
+        dibujar();
+        iniciarEscucha();
+      }
+      enlace = enlaceLista(token);
+    } catch (err) {
+      console.error('No pudimos compartir:', err);
+      avisar?.('No se pudo crear el enlace. Intenta de nuevo.', 'error');
+      boton.disabled = false;
+      return;
+    }
+    boton.disabled = false;
+    await entregarEnlace(enlace, 'Compras y notas');
+  }
+
+  async function dejarDeCompartirTodo() {
+    if (!window.confirm('El enlace de compras y notas dejará de funcionar para marcar. ¿Continuar?')) return;
+    try {
+      await cerrarCompartida(tokenTodo);
+      await guardarEnlaceTodo?.(leadId, null);
+    } catch (err) {
+      console.error('No pudimos cerrar el enlace:', err);
+      avisar?.('No se pudo cerrar el enlace. Intenta de nuevo.', 'error');
+      return;
+    }
+    tokenTodo = null;
+    dibujar();
+    iniciarEscucha();
+    avisar?.('Listo, dejaste de compartir compras y notas.');
+  }
+
   async function compartirTodas(boton) {
     const compras = listas.filter(n => n.tipo === 'compra' && n.items.some(i => String(i.texto || '').trim()));
     if (!compras.length) {
@@ -636,6 +695,8 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       if (rotulo) rotulo.textContent = plegado ? 'Mostrar' : 'Ocultar';
       return;
     }
+    if (accion === 'compartir-todo') { e.preventDefault(); compartirTodo(boton); return; }
+    if (accion === 'dejar-compartir-todo') { e.preventDefault(); dejarDeCompartirTodo(); return; }
     if (accion === 'compartir-todas') { e.preventDefault(); compartirTodas(boton); return; }
     if (accion === 'dejar-compartir-todas') { e.preventDefault(); dejarDeCompartirTodas(); return; }
     if (accion === 'copiar-todo') {
@@ -680,7 +741,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       tocarNota(nota);
       programarGuardado();
       if (marcarCompartido) {
-        const tokens = [nota.compartidaToken, nota.tipo === 'compra' ? tokenTodas : null].filter(Boolean);
+        const tokens = enlacesDe(nota);
         tokens.forEach(t => marcarCompartido(t, item.id, item.hecho).catch(err => console.error('No pudimos reflejar la casilla en el enlace:', err)));
       }
     } else if (accion === 'borrar-item') {
@@ -857,12 +918,14 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       if (!lead || lead.etapa !== 'Ganado') {
         leadId = null;
         tokenTodas = null;
+        tokenTodo = null;
         listas = [];
         contenedor.innerHTML = '';
         contenedor.style.display = 'none';
         return;
       }
       tokenTodas = lead.compartidaComprasToken || (leadId === lead.id ? tokenTodas : null);
+      tokenTodo = lead.compartidaTodoToken || (leadId === lead.id ? tokenTodo : null);
       leadId = lead.id;
       nombreCliente = String(lead.nombre || '').trim().toLocaleUpperCase('es-CL');
       const nombreTipo = String(lead.tipoProyecto || '').trim();

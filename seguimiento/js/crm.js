@@ -25,7 +25,7 @@ import { calcularPorcentaje } from './etapas.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { crearNotasMateriales } from './notas-materiales.js?v=13';
+import { crearNotasMateriales } from './notas-materiales.js?v=14';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 import { TIPOS_ACTIVIDAD, estaAbierto, hoyStr, formatoFechaCorta } from './agenda-motor.js';
 
@@ -669,6 +669,7 @@ const notasMateriales = crearNotasMateriales({
   cerrarCompartida: cerrarListaCompartida,
   escucharCompartidas: escucharListasCompartidasLead,
   guardarEnlaceTodas: guardarEnlaceComprasLead,
+  guardarEnlaceTodo: (id, token) => actualizarLead(id, { compartidaTodoToken: token }),
   avisar: (mensaje, tipo) => mostrarToast(mensaje, tipo)
 });
 
