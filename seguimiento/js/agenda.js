@@ -6,6 +6,7 @@
 // Aquí solo está lo visual: resumen, calendario mensual/semanal,
 // lista de agenda, formularios y recursos.
 
+import { mostrarCalendarioEntregas } from './calendario-entregas.js?v=4';
 import { observarSesionStaff, cerrarSesion } from './auth.js';
 import {
   escucharEventos, escucharRecursos, listarUsuariosStaff,
@@ -608,8 +609,8 @@ function renderRecursos() {
 function render() {
   document.querySelectorAll('.ag-tab').forEach(b => b.classList.toggle('activa', b.dataset.vista === S.vista));
   document.querySelectorAll('.ag-pane').forEach(p => p.style.display = (p.id === 'pane' + S.vista[0].toUpperCase() + S.vista.slice(1)) ? '' : 'none');
-  $('agFiltros').style.display = ['recursos', 'colaboradores', 'vehiculos', 'configuracion'].includes(S.vista) ? 'none' : '';
-  ({ resumen: renderResumen, mes: renderMes, semana: renderSemana, agenda: renderAgenda, pagos: renderPagos, cumpleanos: renderCumpleanos, colaboradores: renderColaboradores, vehiculos: renderVehiculos, configuracion: renderConfiguracion, recursos: renderRecursos })[S.vista]();
+  $('agFiltros').style.display = ['entregas', 'recursos', 'colaboradores', 'vehiculos', 'configuracion'].includes(S.vista) ? 'none' : '';
+  ({ resumen: renderResumen, entregas: () => mostrarCalendarioEntregas('', $('paneEntregas')), mes: renderMes, semana: renderSemana, agenda: renderAgenda, pagos: renderPagos, cumpleanos: renderCumpleanos, colaboradores: renderColaboradores, vehiculos: renderVehiculos, configuracion: renderConfiguracion, recursos: renderRecursos })[S.vista]();
 }
 
 function irA(vista) { S.vista = vista; render(); }

@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/dashboard.css?v=2">
 <link rel="stylesheet" href="css/dropdown-linence.css?v=2">
 <link rel="stylesheet" href="css/agenda.css?v=20261021a">
+<link rel="stylesheet" href="css/calendario-entregas.css?v=1">
 <link rel="stylesheet" href="css/linence-ui.css?v=7">
 </head>
 <body>
@@ -68,6 +69,7 @@
       <p class="subtitulo">Actividades, recordatorios y vencimientos de Linence en un solo lugar.</p>
       <nav class="ag-tabs" aria-label="Vistas de la agenda">
         <button type="button" class="ag-tab activa" data-vista="resumen">📊 Resumen</button>
+        <button type="button" class="ag-tab" data-vista="entregas">📦 Entregas</button>
         <button type="button" class="ag-tab" data-vista="semana">🗓️ Semana</button>
         <button type="button" class="ag-tab" data-vista="mes">📆 Mes</button>
         <button type="button" class="ag-tab" data-vista="agenda">📋 Agenda</button>
@@ -111,6 +113,7 @@
 
     <div id="agPaneles">
       <div class="ag-pane" id="paneResumen"></div>
+      <div class="ag-pane" id="paneEntregas" style="display:none;"></div>
       <div class="ag-pane" id="paneMes" style="display:none;"></div>
       <div class="ag-pane" id="paneSemana" style="display:none;"></div>
       <div class="ag-pane" id="paneAgenda" style="display:none;"></div>
@@ -548,7 +551,7 @@
 <!-- ================= NOTIFICACIONES TOAST ================= -->
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-<script type="module" src="js/agenda.js?v=20261216k"></script>
+<script type="module" src="js/agenda.js?v=20261228a"></script>
 <script type="module" src="js/campanita.js?v=20261216k"></script>
 </body>
 </html>

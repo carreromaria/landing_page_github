@@ -1,4 +1,4 @@
-// Calendario de entregas dentro del editor de cotización.
+// Calendario de entregas: pestaña «Entregas» de la Agenda y editor de cotización.
 // Amarillo: entrega estimada de todo lead con cotización que aún no está ganado ni perdido.
 // Rojo: proyectos ganados (misma regla de fecha que la ficha del CRM) e instalaciones de la Agenda.
 // Borde negro: la cotización que se está editando.
@@ -16,8 +16,10 @@ const listos = new Set(); // fuentes ya recibidas: no se pinta a medias
 let mes = null, elegido = '', ultimoInicio = '';
 let caja = null;
 
-const campoInicio = () => document.getElementById('cotFechaEntregaInicio');
-const campoFin = () => document.getElementById('cotFechaEntregaFin');
+// En la Agenda no hay cotización abierta: los campos no existen.
+const campoInicio = () => document.getElementById('cotFechaEntregaInicio')?.value || '';
+const campoFin = () => document.getElementById('cotFechaEntregaFin')?.value || '';
+let enAgenda = false;
 
 /**
  * Fecha de instalación con la misma regla que la ficha del CRM: la cotización principal
@@ -34,11 +36,11 @@ function fechaDe(vigente, proyecto) {
 /** Todos los rangos a pintar: { tipo, desde, hasta, nombre }. */
 function rangos() {
   const out = [];
-  const agregar = (tipo, a, b, nombre) => {
+  const agregar = (tipo, a, b, nombre, leadId) => {
     let desde = a || b, hasta = b || a;
     if (!desde) return;
     if (desde > hasta) desde = hasta;
-    out.push({ tipo, desde, hasta, nombre });
+    out.push({ tipo, desde, hasta, nombre, leadId });
   };
   const usados = new Set();
   leads.forEach(lead => {
@@ -48,7 +50,7 @@ function rangos() {
     if (!ganado && (lead.etapa === 'Perdido' || lead.id === leadActualId || /^plantilla/i.test(lead.nombre || ''))) return;
     const vigente = elegirOpcionPrincipal(cotizaciones.filter(c => c.leadId === lead.id));
     const { inicio, fin } = fechaDe(vigente, proyecto);
-    agregar(ganado ? 'ganada' : 'cotizada', inicio, fin, proyecto ? `${proyecto.codigo} · ${lead.nombre}` : lead.nombre);
+    agregar(ganado ? 'ganada' : 'cotizada', inicio, fin, proyecto ? `${proyecto.codigo} · ${lead.nombre}` : lead.nombre, lead.id);
   });
   proyectos.filter(p => !usados.has(p.codigo)).forEach(p => {
     const { inicio, fin } = fechaDe(null, p);
@@ -61,7 +63,7 @@ function rangos() {
 
 function pintar() {
   if (!caja) return;
-  const inicio = campoInicio().value, fin = campoFin().value || inicio;
+  const inicio = campoInicio(), fin = campoFin() || inicio;
   // Al cambiar la fecha estimada, el calendario salta a ese mes.
   if (inicio !== ultimoInicio || !mes) { ultimoInicio = inicio; const d = inicio ? local(inicio) : new Date(); mes = new Date(d.getFullYear(), d.getMonth(), 1); elegido = ''; }
   const todos = rangos();
@@ -86,19 +88,20 @@ function pintar() {
       <button type="button" data-mes="1" aria-label="Mes siguiente">›</button>
     </div>
     <div class="ce-grilla">${['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'].map(d => `<em>${d}</em>`).join('')}${celdas}</div>
-    <div class="ce-leyenda"><span class="cotizada">Cotización sin confirmar</span><span class="ganada">Proyecto ganado</span><span class="actual">Esta cotización</span></div>
-    <ul class="ce-lista">${cargando ? '<li>Cargando fechas…</li>' : lista.map(r => `<li class="${r.tipo}">${corta(r.desde)}${r.hasta !== r.desde ? ' – ' + corta(r.hasta) : ''} · ${esc(r.nombre)}</li>`).join('') || `<li>${elegido ? 'Día libre.' : 'Sin entregas este mes.'}</li>`}</ul>`;
+    <div class="ce-leyenda"><span class="cotizada">Cotización sin confirmar</span><span class="ganada">Proyecto ganado</span>${enAgenda ? '' : '<span class="actual">Esta cotización</span>'}</div>
+    <ul class="ce-lista">${cargando ? '<li>Cargando fechas…</li>' : lista.map(r => `<li class="${r.tipo}">${corta(r.desde)}${r.hasta !== r.desde ? ' – ' + corta(r.hasta) : ''} · ${enAgenda && r.leadId ? `<a href="crm.html?lead=${encodeURIComponent(r.leadId)}">${esc(r.nombre)}</a>` : esc(r.nombre)}</li>`).join('') || `<li>${elegido ? 'Día libre.' : 'Sin entregas este mes.'}</li>`}</ul>`;
 }
 
 /** Crea el calendario bajo las fechas de la cotización (o lo repinta si ya existe). */
-export function mostrarCalendarioEntregas(leadId) {
+export function mostrarCalendarioEntregas(leadId, destino) {
   leadActualId = leadId;
   if (caja) { pintar(); return; }
-  const ancla = document.querySelector('.cot-datos-documento');
+  const ancla = destino || document.querySelector('.cot-datos-documento');
   if (!ancla) return;
+  enAgenda = !!destino;
   caja = document.createElement('div');
   caja.className = 'ce-caja';
-  ancla.after(caja);
+  if (destino) destino.append(caja); else ancla.after(caja);
   caja.addEventListener('click', (e) => {
     const nav = e.target.closest('[data-mes]');
     if (nav) { mes = new Date(mes.getFullYear(), mes.getMonth() + Number(nav.dataset.mes), 1); elegido = ''; pintar(); return; }
