@@ -6,7 +6,7 @@
 // Aquí solo está lo visual: resumen, calendario mensual/semanal,
 // lista de agenda, formularios y recursos.
 
-import { mostrarCalendarioEntregas } from './calendario-entregas.js?v=4';
+import { mostrarCalendarioEntregas } from './calendario-entregas.js?v=5';
 import { observarSesionStaff, cerrarSesion } from './auth.js';
 import {
   escucharEventos, escucharRecursos, listarUsuariosStaff,

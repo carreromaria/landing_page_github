@@ -57,8 +57,27 @@ function rangos() {
     agregar('ganada', inicio, fin, `${p.codigo} · ${p.cliente || ''}`);
   });
   eventos.filter(e => e.tipo === 'instalacion' && e.estado !== 'cancelado')
-    .forEach(e => agregar('ganada', aTexto(e.proximaFecha || e.fecha), '', e.titulo || e.proyectoCodigo || 'Instalación'));
+    .forEach(e => agregar('ganada', aTexto(e.proximaFecha || e.fecha), '', e.titulo || e.proyectoCodigo || 'Instalación',
+      e.leadId || proyectos.find(p => p.codigo === e.proyectoCodigo)?.leadOrigenId));
   return out;
+}
+
+/** Aviso junto a las fechas de la cotización si se cruzan con un proyecto ganado. */
+function avisarCruces(todos, inicio, fin) {
+  const campo = document.querySelector('.cot-campo-entrega');
+  if (!campo) return;
+  let aviso = campo.querySelector('.ce-aviso');
+  const cruces = !inicio ? [] : todos.filter(r => r.tipo === 'ganada' && r.leadId !== leadActualId && r.desde <= fin && inicio <= r.hasta)
+    .sort((a, b) => a.desde.localeCompare(b.desde));
+  if (!cruces.length) { aviso?.remove(); return; }
+  if (!aviso) {
+    aviso = document.createElement('div');
+    aviso.className = 'ce-aviso';
+    aviso.setAttribute('role', 'alert');
+    campo.append(aviso);
+  }
+  aviso.innerHTML = `<strong>⚠️ Estas fechas se cruzan con ${cruces.length === 1 ? 'un proyecto ganado' : 'instalaciones ya comprometidas'}:</strong>
+    <ul>${cruces.map(r => `<li>${corta(r.desde)}${r.hasta !== r.desde ? ' – ' + corta(r.hasta) : ''} · ${esc(r.nombre)}</li>`).join('')}</ul>`;
 }
 
 function pintar() {
@@ -67,6 +86,7 @@ function pintar() {
   // Al cambiar la fecha estimada, el calendario salta a ese mes.
   if (inicio !== ultimoInicio || !mes) { ultimoInicio = inicio; const d = inicio ? local(inicio) : new Date(); mes = new Date(d.getFullYear(), d.getMonth(), 1); elegido = ''; }
   const todos = rangos();
+  avisarCruces(todos, inicio, fin);
   const enDia = (dia) => todos.filter(r => r.desde <= dia && dia <= r.hasta);
   const dias = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
   let celdas = '<span></span>'.repeat((mes.getDay() + 6) % 7);

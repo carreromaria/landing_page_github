@@ -24,7 +24,7 @@ import {
   actualizarPlantillaDescripcion, actualizarSeleccionPlantillaDescripcion, actualizarItemsPlantilla,
   listarUsuariosStaff, sincronizarFechaInstalacionProyecto
 } from './firestore.js?v=20261216k';
-import { mostrarCalendarioEntregas } from './calendario-entregas.js?v=4';
+import { mostrarCalendarioEntregas } from './calendario-entregas.js?v=5';
 import { mejorarSelect } from './components/dropdown-linence.js';
 // El diseño de los documentos CT y DC vive en un solo archivo compartido
 // con el módulo Documentación (js/documentos-cotizacion.js).

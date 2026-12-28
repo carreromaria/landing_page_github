@@ -21,3 +21,5 @@
 .ce-lista li.cotizada{border-color:#d6a52d}
 .ce-lista li.ganada{border-color:#b23a2e}
 .ce-lista a{color:inherit;text-decoration:underline;text-decoration-color:#d6a52d}
+.ce-aviso{width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid #b23a2e;border-radius:10px;background:#fbeeec;color:#7d241b;font-size:13px;line-height:1.4;text-align:left}
+.ce-aviso ul{margin:4px 0 0;padding-left:18px}
