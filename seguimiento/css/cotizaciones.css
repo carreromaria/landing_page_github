@@ -1003,9 +1003,9 @@ body { overflow-x: visible; }
 .ce-grilla em{font-style:normal;font-size:11px;color:#8a8175}
 .ce-dia{border:2px solid transparent;border-radius:8px;background:#f9f7f2;color:#151314;font:inherit;font-size:13px;padding:7px 0;cursor:pointer}
 .ce-dia.cotizada,.ce-leyenda .cotizada::before{background:#d6a52d}
-.ce-dia.ganada,.ce-leyenda .ganada::before{background:#2f7d4a}
+.ce-dia.ganada,.ce-leyenda .ganada::before{background:#b23a2e}
 .ce-dia.ganada,.ce-dia.ambas{color:#fff}
-.ce-dia.ambas{background:linear-gradient(135deg,#2f7d4a 50%,#d6a52d 50%)}
+.ce-dia.ambas{background:linear-gradient(135deg,#b23a2e 50%,#d6a52d 50%)}
 .ce-dia.actual{border-color:#151314;font-weight:700}
 .ce-dia.elegido{box-shadow:0 0 0 2px #151314 inset}
 .ce-leyenda{display:flex;flex-wrap:wrap;gap:10px;font-size:12px}
@@ -1014,4 +1014,4 @@ body { overflow-x: visible; }
 .ce-lista{list-style:none;padding:0;margin:8px 0 0;font-size:12px}
 .ce-lista li{padding:3px 0 3px 8px;border-left:3px solid transparent}
 .ce-lista li.cotizada{border-color:#d6a52d}
-.ce-lista li.ganada{border-color:#2f7d4a}
+.ce-lista li.ganada{border-color:#b23a2e}

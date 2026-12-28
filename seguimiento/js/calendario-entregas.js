@@ -1,6 +1,6 @@
 // Calendario de entregas dentro del editor de cotización.
 // Amarillo: entrega estimada de todo lead con cotización que aún no está ganado ni perdido.
-// Verde: proyectos ganados (misma regla de fecha que la ficha del CRM) e instalaciones de la Agenda.
+// Rojo: proyectos ganados (misma regla de fecha que la ficha del CRM) e instalaciones de la Agenda.
 // Borde negro: la cotización que se está editando.
 import { escucharLeads, escucharProyectos, escucharCotizacionesVigentes, escucharEventos, elegirOpcionPrincipal } from './firestore.js?v=20261216k';
 
