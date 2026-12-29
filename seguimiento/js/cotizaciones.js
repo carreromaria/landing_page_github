@@ -910,8 +910,19 @@ function filasActualesConCodigo() {
   }));
 }
 
-btnCargarItemsTipo.addEventListener('click', () => {
+btnCargarItemsTipo.addEventListener('click', async () => {
   const tipo = selItemsTipo.value;
+  // Se vuelve a leer la base: la plantilla pudo guardarse en otro equipo o pestaña.
+  btnCargarItemsTipo.disabled = true;
+  try {
+    await recargarCatalogoDescripcion();
+  } catch (err) {
+    console.error(err);
+    mostrarToast('No se pudo leer la plantilla actualizada. Revisa la conexión e intenta de nuevo.', 'error', 5000);
+    return;
+  } finally {
+    btnCargarItemsTipo.disabled = false;
+  }
   let guardada = docItemsPlantilla(claveItems());
   // Material sin precios guardados: se cargan los ítems generales del tipo, sin valores.
   const sinPrecios = !guardada && !!selItemsMaterial.value;
