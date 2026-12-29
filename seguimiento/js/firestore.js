@@ -617,6 +617,53 @@ export async function fijarLead(id, fijar) {
  */
 export async function guardarListasMaterialesLead(id, listas) {
   await updateDoc(doc(db, "leads", id), { listasMateriales: listas });
+  actualizarEnlacesCompartidos(id, listas);
+}
+
+// ---------- Mantener al día los enlaces ya compartidos ----------
+/**
+ * El enlace guarda una copia de las listas. Cada vez que cambian (ítems,
+ * cantidades o títulos) se actualiza esa copia, sin tener que reenviarlo.
+ * Las casillas marcadas desde el enlace no se tocan.
+ */
+async function actualizarEnlacesCompartidos(leadId, listas) {
+  if (!leadId || !Array.isArray(listas)) return;
+  try {
+    const snap = await getDocs(query(collection(db, "listasCompartidas"), where("leadId", "==", leadId)));
+    const itemsDe = items => (items || []).filter(i => String(i.texto || "").trim())
+      .map(i => ({ id: i.id, texto: String(i.texto).trim(), cantidad: String(i.cantidad || "").trim() }));
+    const forma = secciones => JSON.stringify(secciones.map(s => [s.titulo || "", itemsDe(s.items).map(i => [i.id, i.texto, i.cantidad])]));
+    await Promise.all(snap.docs.map(async d => {
+      const datos = d.data();
+      if (!datos.activa) return;
+      let origen, contenido, antes, ahora;
+      if (Array.isArray(datos.secciones) && datos.secciones.length) {
+        // «Todas las compras» o «compras y notas»
+        origen = listas.filter(n => (datos.tipo === "todo" || n.tipo === "compra") && itemsDe(n.items).length);
+        const secciones = origen.map(n => ({
+          notaId: n.id,
+          titulo: String(n.titulo || "").trim() || (n.tipo === "compra" ? "COMPRAS" : "NOTAS"),
+          items: itemsDe(n.items)
+        }));
+        contenido = { secciones };
+        antes = forma(datos.secciones); ahora = forma(secciones);
+      } else {
+        const lista = listas.find(n => n.compartidaToken === d.id);
+        if (!lista) return;
+        origen = [lista];
+        const titulo = String(lista.titulo || "").trim() || datos.titulo || "";
+        contenido = { titulo, items: itemsDe(lista.items) };
+        antes = forma([{ titulo: datos.titulo, items: datos.items }]); ahora = forma([contenido]);
+      }
+      if (antes === ahora) return;
+      origen.flatMap(n => n.items || []).forEach(i => {
+        if (i.hecho && datos.marcas?.[i.id] === undefined) contenido[`marcas.${i.id}`] = true;
+      });
+      await updateDoc(d.ref, { ...contenido, actualizadoEn: serverTimestamp() });
+    }));
+  } catch (err) {
+    console.warn("No pudimos actualizar los enlaces compartidos:", err);
+  }
 }
 
 /**
@@ -990,6 +1037,10 @@ export async function cerrarListaCompartida(codigo) {
 /** Escucha en vivo las listas compartidas de un lead (para traer las casillas marcadas desde el enlace). */
 export function escucharListasCompartidasLead(leadId, onData, onError) {
   const q = query(collection(db, "listasCompartidas"), where("leadId", "==", leadId));
+  // Al abrir el cliente, se ponen al día los enlaces que hayan quedado atrasados.
+  if (!String(leadId).includes(":")) {
+    obtenerLead(leadId).then(l => l && actualizarEnlacesCompartidos(leadId, l.listasMateriales)).catch(() => {});
+  }
   return onSnapshot(q,
     snap => onData(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
     err => { if (onError) onError(err); });
@@ -1763,4 +1814,9 @@ export async function crearNota(datos) {
 
 export async function actualizarNota(id, cambios) {
   await updateDoc(doc(db, "catalogoDescripcion", id), { ...cambios, actualizadoEn: serverTimestamp() });
+  if (cambios.listas) {
+    getDoc(doc(db, "catalogoDescripcion", id))
+      .then(s => s.exists() && s.data().contenedor && actualizarEnlacesCompartidos(s.data().contenedor, cambios.listas))
+      .catch(() => {});
+  }
 }
