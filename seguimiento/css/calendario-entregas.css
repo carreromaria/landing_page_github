@@ -23,3 +23,7 @@
 .ce-lista a{color:inherit;text-decoration:underline;text-decoration-color:#d6a52d}
 .ce-aviso{width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border:1px solid #b23a2e;border-radius:10px;background:#fbeeec;color:#7d241b;font-size:13px;line-height:1.4;text-align:left}
 .ce-aviso ul{margin:4px 0 0;padding-left:18px}
+/* Las fechas de la cotización abierta van en verde; si chocan con un proyecto ganado, mitad rojo */
+.ce-dia.actual,.ce-leyenda .actual::before{background:#2f7d4a;border-color:#2f7d4a;color:#fff}
+.ce-leyenda .actual::before{width:10px;height:10px;border:0}
+.ce-dia.actual.ganada,.ce-dia.actual.ambas{background:linear-gradient(135deg,#b23a2e 50%,#2f7d4a 50%);border-color:transparent}
