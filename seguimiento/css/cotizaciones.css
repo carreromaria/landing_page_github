@@ -995,7 +995,7 @@ body { overflow-x: visible; }
 .cot-items-predeterminados .ln-dropdown{min-width:240px}
 
 /* Lugar de instalación: línea discreta bajo el folio */
-.cot-lugar{display:flex;flex-wrap:wrap;gap:0 6px;margin:2px 0 8px;font-size:13px;color:#8a8175}
+.cot-lugar{display:flex;flex-wrap:wrap;gap:0 6px;margin:4px 0 10px;font-size:15px;font-weight:600;color:#151314}
 .cot-lugar[hidden]{display:none}
-.cot-lugar strong{font-weight:500}
+.cot-lugar strong{font-weight:700;text-transform:uppercase;color:#8a6a12}
 .cot-lugar span::before{content:'· '}
