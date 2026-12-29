@@ -74,3 +74,9 @@
 .nt-accion{flex:0 0 auto;border:none;background:none;cursor:pointer;font-size:16px;padding:8px 6px}
 .nt-modal-cab h2{flex:1;min-width:0}
 .nt-todas{width:100%;margin-top:12px}
+
+/* iPhone: el modal respeta el alto visible y sus botones quedan alcanzables */
+@media (max-width: 900px) {
+  .nt-modal { bottom: auto; height: 100vh; height: 100dvh; }
+  .nt-modal-caja { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+}
