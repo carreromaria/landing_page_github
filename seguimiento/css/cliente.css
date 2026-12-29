@@ -734,3 +734,10 @@
 @media (max-width:640px){
   .btn-volver-arriba{right:14px; bottom:18px; width:42px; height:42px;}
 }
+
+/* Celular: espacio al final de TODAS las vistas, para que la barra flotante
+   del navegador no tape los últimos botones. */
+@media (max-width: 900px) {
+  html, body { height: auto; min-height: 100%; }
+  body::after { content: ""; display: block; height: calc(160px + env(safe-area-inset-bottom, 0px)); }
+}

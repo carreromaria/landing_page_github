@@ -426,5 +426,4 @@ input[type="checkbox"], input[type="radio"]{accent-color:var(--gold, #d6a52d);}
    ========================================================== */
 @media (max-width: 900px) {
   html, body { height: auto; min-height: 100%; }
-  .dash-main { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
 }

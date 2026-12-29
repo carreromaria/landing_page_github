@@ -929,3 +929,10 @@ html, body{height:100%; background:var(--cream);}
   .tabla-proyectos .fila-proyecto .etapa-col{display:block;}
   .tabla-proyectos .etapa-col .badge-estado{white-space:normal;}
 }
+
+/* Celular: espacio al final de TODAS las vistas, para que la barra flotante
+   del navegador no tape los últimos botones. */
+@media (max-width: 900px) {
+  html, body { height: auto; min-height: 100%; }
+  body::after { content: ""; display: block; height: calc(160px + env(safe-area-inset-bottom, 0px)); }
+}
