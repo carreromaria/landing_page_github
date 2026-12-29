@@ -509,7 +509,7 @@ function mostrarLugarCliente(lead) {
   const comuna = String(lead.direccion?.comuna || '').trim();
   const region = String(lead.direccion?.region || '').trim();
   const titulo = document.createElement('strong');
-  titulo.textContent = `📍 ${comuna || 'Sin comuna en el CRM'}`;
+  titulo.textContent = comuna || 'Sin comuna en el CRM';
   caja.replaceChildren(titulo);
   if (region) {
     const linea = document.createElement('span');
