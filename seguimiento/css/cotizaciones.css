@@ -993,3 +993,9 @@ body { overflow-x: visible; }
 .cot-items-predeterminados select{padding:9px 12px;border:1px solid var(--gold-line);border-radius:8px;background:#fff;font:inherit}
 .cot-items-predeterminados .btn-secundario{font-size:13px}
 .cot-items-predeterminados .ln-dropdown{min-width:240px}
+
+/* Lugar de instalación */
+.cot-lugar{display:flex;flex-direction:column;gap:2px;margin:10px 0;padding:10px 14px;border:1px solid #e8d3a0;border-left:4px solid #d6a52d;border-radius:10px;background:#fff;font-size:13px;color:#151314;max-width:460px}
+.cot-lugar[hidden]{display:none}
+.cot-lugar strong{font-size:16px;text-transform:uppercase}
+.cot-lugar a{color:#8a6a12;font-weight:600;text-decoration:none;margin-top:4px}

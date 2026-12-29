@@ -503,6 +503,35 @@ function renderListaCotizaciones() {
 // ---------- VISTA: EDITOR ----------
 // ============================================================
 
+/** Dirección del CRM a la vista, para calcular el despacho al cotizar. */
+function mostrarLugarCliente(lead) {
+  const caja = document.getElementById('cotLugar');
+  const d = lead.direccion || {};
+  const limpio = (v) => String(v || '').trim();
+  const comuna = limpio(d.comuna), region = limpio(d.region);
+  const calle = [limpio(d.calle), limpio(d.numero)].filter(Boolean).join(' ');
+  const detalle = [calle, limpio(d.depto) && `Depto. ${limpio(d.depto)}`, limpio(d.sector), region].filter(Boolean).join(' · ');
+  const crear = (etiqueta, clase, texto) => {
+    const el = document.createElement(etiqueta);
+    el.className = clase;
+    el.textContent = texto;
+    return el;
+  };
+  caja.replaceChildren(crear('strong', '', `📍 ${comuna || 'Sin comuna en el CRM'}`));
+  if (detalle) caja.append(crear('span', '', detalle));
+  if (limpio(d.indicaciones)) caja.append(crear('span', '', limpio(d.indicaciones)));
+  const enlace = crear('a', '', comuna || calle ? 'Ver en el mapa ↗' : 'Completar dirección ↗');
+  if (comuna || calle) {
+    enlace.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([calle, limpio(d.sector), comuna, region, 'Chile'].filter(Boolean).join(', '));
+    enlace.target = '_blank';
+    enlace.rel = 'noopener';
+  } else {
+    enlace.href = 'crm.html?lead=' + encodeURIComponent(lead.id);
+  }
+  caja.append(enlace);
+  caja.hidden = false;
+}
+
 async function inicializarEditor() {
   try {
     serviciosCatalogo = await listarServiciosActivos();
@@ -533,6 +562,7 @@ async function inicializarEditor() {
     return;
   }
   editorClienteNombre.textContent = leadActual.nombre || '—';
+  mostrarLugarCliente(leadActual);
   pintarRutas(document.getElementById('rutasCliente'), {
     actual: 'cotizacion', codigo: leadActual.proyectoVinculado, leadId, rut: leadActual.rut
   });
