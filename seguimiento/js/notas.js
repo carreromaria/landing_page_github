@@ -84,6 +84,7 @@ async function cargar() {
         clave: 'lead:' + l.id, leadId: l.id, tipoFijo: null, terminado: terminados.has(l.id), codigo: l.proyectoVinculado || '', rut: l.rut || '',
         tokenTodas: l.compartidaComprasToken || null,
         tokenTodo: l.compartidaTodoToken || null,
+        tokenNotas: l.compartidaNotasToken || null,
         nombre: `${l.proyectoVinculado ? l.proyectoVinculado + ' · ' : ''}${aTitulo(l.nombre)}`,
         listas: Array.isArray(l.listasMateriales) ? l.listasMateriales : []
       }));
@@ -182,6 +183,7 @@ function pintarListas() {
   $('btnRenombrar').style.display = c.leadId ? 'none' : '';
   $('btnTodo').style.display = c.leadId && c.listas.some(s => s.items.length) ? '' : 'none';
   $('btnTodas').style.display = c.leadId && c.listas.some(s => s.tipo === 'compra' && s.items.length) ? '' : 'none';
+  $('btnTodasNotas').style.display = c.leadId && c.listas.some(s => s.tipo !== 'compra' && s.items.length) ? '' : 'none';
 }
 $('ntListas').addEventListener('click', (e) => {
   const editar = e.target.closest('[data-editar]');
@@ -233,6 +235,25 @@ async function enviarEnlace(token, titulo) {
   try { await navigator.clipboard.writeText(url); toast('Enlace copiado. Pégalo en WhatsApp.'); }
   catch { window.prompt('Copia el enlace:', url); }
 }
+
+// Un solo enlace con todas las notas del cliente
+$('btnTodasNotas').addEventListener('click', async () => {
+  const c = cont(); if (!c?.leadId) return;
+  const notas = c.listas.filter(s => s.tipo !== 'compra' && s.items.some(i => String(i.texto).trim()));
+  if (!notas.length) return;
+  const secciones = notas.map(s => ({
+    notaId: s.id, titulo: s.titulo || 'NOTAS',
+    items: s.items.filter(i => String(i.texto).trim()).map(i => ({ id: i.id, texto: String(i.texto).trim(), cantidad: String(i.cantidad || '').trim() }))
+  }));
+  const marcas = Object.fromEntries(notas.flatMap(s => s.items.map(i => [i.id, !!i.hecho])));
+  try {
+    const token = await compartirListaCompras({ token: c.tokenNotas || null, leadId: c.leadId, cliente: c.nombre, titulo: 'NOTAS', secciones, marcas, tipo: 'notas' });
+    if (c.tokenNotas !== token) { c.tokenNotas = token; await actualizarLead(c.leadId, { compartidaNotasToken: token }); escuchar(c); }
+    await enviarEnlace(token, 'Todas las notas');
+  } catch (err) {
+    console.error(err); toast('No se pudo crear el enlace.', 'error');
+  }
+});
 
 // Un solo enlace con las compras y las notas del cliente
 $('btnTodo').addEventListener('click', async () => {
@@ -346,7 +367,7 @@ $('ntItems').addEventListener('click', (e) => {
   if (btn.dataset.a === 'marcar') {
     const valor = !item.hecho;
     mutar(c, (ls) => { const it = ls.find(x => x.id === s.id)?.items.find(i => i.id === id); if (it) { it.hecho = valor; tocar(ls.find(x => x.id === s.id)); } });
-    [s.compartidaToken, s.tipo === 'compra' ? c.tokenTodas : null, c.tokenTodo].filter(Boolean)
+    [s.compartidaToken, s.tipo === 'compra' ? c.tokenTodas : c.tokenNotas, c.tokenTodo].filter(Boolean)
       .forEach(t => marcarItemCompartido(t, id, valor).catch(err => console.error(err)));
   } else if (btn.dataset.a === 'borrar') {
     mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); if (sec) { sec.items = sec.items.filter(i => i.id !== id); tocar(sec); } });
@@ -376,7 +397,7 @@ $('btnCopiar').addEventListener('click', async () => {
 let escucha = { clave: '', cancelar: null };
 /** Trae en vivo las casillas marcadas desde los enlaces del contenedor elegido. */
 function escuchar(c) {
-  const clave = c && (c.tokenTodas || c.tokenTodo || c.listas.some(s => s.compartidaToken)) ? c.clave : '';
+  const clave = c && (c.tokenTodas || c.tokenNotas || c.tokenTodo || c.listas.some(s => s.compartidaToken)) ? c.clave : '';
   if (clave === escucha.clave) return;
   escucha.cancelar?.();
   escucha = { clave, cancelar: null };
@@ -384,7 +405,7 @@ function escuchar(c) {
   escucha.cancelar = escucharListasCompartidasLead(c.leadId || c.clave, (docs) => {
     const cambios = [];
     docs.filter(d => d.activa).forEach(d => c.listas.forEach(s => {
-      if (d.id !== s.compartidaToken && d.id !== c.tokenTodo && !(d.id === c.tokenTodas && s.tipo === 'compra')) return;
+      if (d.id !== s.compartidaToken && d.id !== c.tokenTodo && !(d.id === c.tokenTodas && s.tipo === 'compra') && !(d.id === c.tokenNotas && s.tipo !== 'compra')) return;
       s.items.forEach(i => {
         const marca = d.marcas?.[i.id];
         if (typeof marca === 'boolean' && marca !== !!i.hecho) cambios.push({ lista: s.id, item: i.id, marca });
