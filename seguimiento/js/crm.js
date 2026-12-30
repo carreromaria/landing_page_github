@@ -227,7 +227,7 @@ function calcularProximoEventoPorLead(eventos) {
 function escucharEventosParaTarjetas() {
   dejarDeEscucharEventos?.();
   dejarDeEscucharEventos = escucharEventosAbiertos(
-    (eventos) => { eventoProximoPorLead = calcularProximoEventoPorLead(eventos); renderKanban(); },
+    (eventos) => { eventoProximoPorLead = calcularProximoEventoPorLead(eventos); programarKanban(); },
     () => { /* sin eventos la tarjeta simplemente no muestra la actividad */ }
   );
 }
@@ -438,7 +438,7 @@ async function inicializar() {
   dejarDeEscucharLeads = escucharLeads(
     (leads) => {
       leadsActuales = leads;
-      renderKanban();
+      programarKanban();
       if (!primeraCargaLeadsHecha) {
         primeraCargaLeadsHecha = true;
         // Los leads antiguos reciben su número L-XXXXX la primera vez (por orden de creación)
@@ -519,7 +519,7 @@ function escucharAvanceProyectos() {
     proyectosTerminados = new Set(proyectos
       .filter(p => calcularPorcentaje(p.etapaActualIndex, p.estadoEtapaActual) === 100)
       .map(p => p.codigo));
-    renderKanban();
+    programarKanban();
   });
 }
 
@@ -529,6 +529,13 @@ const COLUMNAS = ETAPAS.flatMap(etapa => etapa === 'Ganado'
   ? [{ titulo: 'En proceso', incluye: l => l.etapa === etapa && !esTerminado(l) },
      { titulo: 'Terminado', incluye: l => l.etapa === etapa && esTerminado(l) }]
   : [{ titulo: etapa, incluye: l => l.etapa === etapa }]);
+
+// Clientes, proyectos y agenda llegan casi juntos: el tablero se redibuja una sola vez.
+let kanbanPendiente = null;
+function programarKanban() {
+  clearTimeout(kanbanPendiente);
+  kanbanPendiente = setTimeout(renderKanban, 120);
+}
 
 function renderKanban() {
   const leads = leadsFiltrados();
