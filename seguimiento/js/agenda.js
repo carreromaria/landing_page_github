@@ -1789,7 +1789,14 @@ function deepLinkNuevo() {
   abrirFormulario(null, { fecha: p.get('fecha') || undefined, proyectoCodigo: codigoDesdeTexto(p.get('proyecto')) || undefined, leadId: p.get('lead') || undefined, tipo, categoria: 'actividad' });
 }
 
+// Al abrir llegan varias lecturas casi juntas: se redibuja una sola vez, no una por cada una.
+let refrescoPendiente = null;
 function refrescarSiAplica() {
+  clearTimeout(refrescoPendiente);
+  refrescoPendiente = setTimeout(refrescarAhora, 120);
+}
+
+function refrescarAhora() {
   render();
   if (S.detalleId) {
     const ev = S.eventos.find(e => e.id === S.detalleId);
