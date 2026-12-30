@@ -424,20 +424,20 @@ input[type="checkbox"], input[type="radio"]{accent-color:var(--gold, #d6a52d);}
    Celular: la página crece con su contenido y deja espacio al
    final para que la barra del navegador no tape lo último.
    ========================================================== */
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   html, body { height: auto; min-height: 100%; }
 }
 
 /* El nombre fijo (sticky) necesita que html/body no sean un contenedor con scroll
    propio: lo que sobra de ancho se recorta en el contenedor de la página. */
 @supports (overflow-x: clip) {
-  @media (max-width: 900px) {
+  @media screen and (max-width: 900px) {
     html, html body { overflow-x: visible; }
     html .dash-layout { overflow-x: clip; }
   }
 }
 
 /* App instalada en iPhone: el nombre fijo queda bajo la hora y la batería, no detrás */
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .ln-nombre-fijo-barra { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
 }
