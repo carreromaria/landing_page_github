@@ -199,7 +199,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
           <button type="button" class="nm-plegar-nota" data-accion="plegar-nota" aria-expanded="${!seccionPlegada(nota)}" aria-label="Mostrar u ocultar esta sección">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </button>
-          <button type="button" class="nm-nota-borrar" data-accion="borrar-nota" aria-label="Eliminar sección">Eliminar</button>
+          <button type="button" class="nm-nota-borrar" data-accion="borrar-nota" aria-label="Eliminar sección" title="Eliminar lista">×</button>
         </div>
         <div class="nm-cuerpo">
           <div class="nm-items">${nota.items.map(i => htmlItem(i, esCompra)).join('')}</div>
@@ -661,7 +661,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
       const pos = nota.items.findIndex(i => i.id === despuesDe);
       nota.items.splice(pos + 1, 0, item);
     } else {
-      nota.items.push(item);
+      nota.items.unshift(item); // lo nuevo queda arriba
     }
     tocarNota(nota);
     programarGuardado();

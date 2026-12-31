@@ -171,7 +171,7 @@ function pintarListas() {
         <button type="button" class="nt-prov${s.id === seleccion.listaId ? ' abierta' : ''}" data-id="${escapar(s.id)}" aria-expanded="${s.id === seleccion.listaId}">
           <span>${s.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(s.titulo || 'Sin título'))}</span><span class="nt-contador">${progreso(s)}</span></button>
         <button type="button" class="nt-accion" data-editar="${escapar(s.id)}" aria-label="Cambiar nombre" title="Cambiar nombre">✏️</button>
-        <button type="button" class="nt-accion" data-eliminar="${escapar(s.id)}" aria-label="Eliminar lista" title="Eliminar lista">🗑️</button>
+        <button type="button" class="nt-accion" data-eliminar="${escapar(s.id)}" aria-label="Eliminar lista" title="Eliminar lista">×</button>
       </div>`).join('')
     : '<p class="nt-vacio-lista">Todavía no hay listas. Crea la primera.</p>';
   const activa = $('ntListas').querySelector('.nt-prov.abierta');
@@ -350,7 +350,7 @@ $('ntAgregar').addEventListener('submit', (e) => {
   const item = { id: nuevoId(), texto, cantidad: s.tipo === 'compra' ? $('ntCant').value.trim() : '', hecho: false };
   mutar(c, (ls) => {
     const sec = ls.find(x => x.id === s.id); if (!sec) return;
-    if (!sec.items.some(i => i.id === item.id)) sec.items.push({ ...item });
+    if (!sec.items.some(i => i.id === item.id)) sec.items.unshift({ ...item });
     tocar(sec);
   });
   $('ntTexto').value = ''; $('ntCant').value = '';

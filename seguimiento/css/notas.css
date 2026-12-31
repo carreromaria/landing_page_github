@@ -80,3 +80,6 @@
   .nt-modal { bottom: auto; height: 100vh; height: 100dvh; }
   .nt-modal-caja { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Eliminar lista: la misma X de los ítems */
+.nt-accion[data-eliminar] { color: #a33; font-size: 24px; line-height: 1; }

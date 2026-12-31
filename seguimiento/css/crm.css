@@ -1204,3 +1204,6 @@ html, body{
   .crm-detalle-card.colapsada .crm-detalle-card-header{ margin-bottom:0; }
   .crm-detalle-card.colapsada > :not(.crm-detalle-card-header){ display:none; }
 }
+
+/* Eliminar lista de materiales: la misma X de los ítems */
+.nm-nota-borrar { color: #a33; font-size: 22px; line-height: 1; text-decoration: none; }
