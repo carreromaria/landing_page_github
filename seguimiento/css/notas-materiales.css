@@ -305,3 +305,7 @@
 .nm-plegar-nota svg{transition:transform .2s}
 .nm-nota-plegada .nm-plegar-nota svg{transform:rotate(-90deg)}
 .nm-nota-plegada > .nm-cuerpo{display:none}
+
+/* Eliminar lista: X, igual que en los ítems */
+.nm-nota-borrar, .nm-nota-nota .nm-nota-borrar { color: #a33; font-size: 22px; line-height: 1; }
+.nm-nota-borrar:hover { text-decoration: none; }
