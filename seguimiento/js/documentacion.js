@@ -566,7 +566,14 @@ function datosDocumentosEfectivos(proyecto, vigente) {
 function poblarFormDatos(datos = {}) {
   Object.entries(CAMPOS_DATOS).forEach(([k, { id }]) => {
     const el = document.getElementById(id);
-    if (el) el.value = datos[k] ?? '';
+    if (!el) return;
+    const valor = String(datos[k] ?? '');
+    // Un dato antiguo que no está en la lista se agrega como opción, para no perderlo
+    if (el.tagName === 'SELECT' && valor && ![...el.options].some(o => o.value === valor)) {
+      el.add(new Option(valor, valor));
+      el._lnDropdown?.setOpciones([...el.options].map(o => ({ valor: o.value, texto: o.textContent })));
+    }
+    el.value = valor;
   });
   document.getElementById('formDatosDoc').style.display = 'none';
   document.getElementById('flechaDatosDoc').textContent = '⌄';
@@ -575,6 +582,7 @@ function poblarFormDatos(datos = {}) {
 
 mejorarSelect('#ddAutorizaImagenes', { ancho: 'auto' });
 mejorarSelect('#ddGarantiaMeses', { ancho: 'auto' });
+mejorarSelect('#ddMedioPago', { ancho: 'auto' });
 
 /** Abre o cierra la sección completa (cabecera, botón "Cerrar sección" y guardado usan lo mismo). */
 function fijarPanelDatos(abrir) {

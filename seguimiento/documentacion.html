@@ -131,7 +131,15 @@
           <div class="form-grid">
           <div class="campo">
             <label for="ddMedioPago">Medio de pago del abono</label>
-            <input type="text" id="ddMedioPago" placeholder="Ej. Transferencia">
+            <select id="ddMedioPago">
+              <option value="">Seleccionar</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Depósito">Depósito</option>
+              <option value="Débito">Débito</option>
+              <option value="Crédito">Crédito</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Cheque">Cheque</option>
+            </select>
           </div>
           <div class="campo">
             <label for="ddBanco">Banco</label>
@@ -255,7 +263,7 @@
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-<script type="module" src="js/documentacion.js?v=20261216m"></script>
+<script type="module" src="js/documentacion.js?v=20261231a"></script>
 <script type="module" src="js/campanita.js?v=20261216k"></script>
 </body>
 </html>
