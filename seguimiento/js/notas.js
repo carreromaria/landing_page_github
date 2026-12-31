@@ -385,6 +385,52 @@ $('ntItems').addEventListener('change', (e) => {
   mutar(c, (ls) => { const sec = ls.find(x => x.id === s.id); const it = sec?.items.find(i => i.id === id); if (it) { it[campo === 'texto' ? 'texto' : 'cantidad'] = valor; tocar(sec); } });
 });
 
+// ---------- Mover ítems a otra lista (uno o varios) ----------
+const moverChecks = () => [...$('ntMoverItems').querySelectorAll('input')];
+function actualizarMover() {
+  const checks = moverChecks(), n = checks.filter(x => x.checked).length;
+  $('ntMoverTodos').checked = n > 0 && n === checks.length;
+  $('ntMoverOk').disabled = !n || !$('ntMoverDestino').value;
+  $('ntMoverOk').textContent = n ? `Mover ${n} ítem${n === 1 ? '' : 's'}` : 'Mover';
+}
+const cerrarMover = () => { $('ntMover').hidden = true; };
+
+$('btnMover').addEventListener('click', () => {
+  document.activeElement?.blur(); // guarda el texto que se estaba editando
+  const c = cont(), s = lista(); if (!c || !s) return;
+  const otras = c.listas.filter(x => x.id !== s.id);
+  if (!s.items.length) { toast('Esta lista no tiene ítems para mover.', 'error'); return; }
+  if (!otras.length) { toast('Crea otra lista para poder mover ítems.', 'error'); return; }
+  $('ntMoverItems').innerHTML = s.items.map(i => `<label class="nt-mover-op"><input type="checkbox" value="${escapar(i.id)}">
+      <span>${i.cantidad ? escapar(i.cantidad) + ' · ' : ''}${escapar(i.texto || '(sin texto)')}</span></label>`).join('');
+  $('ntMoverDestino').innerHTML = '<option value="">Elige la lista…</option>' + otras.map(x =>
+    `<option value="${escapar(x.id)}">${x.tipo === 'compra' ? '🛒' : '✎'} ${escapar(aTitulo(x.titulo || 'Sin título'))}</option>`).join('');
+  $('ntMover').hidden = false;
+  actualizarMover();
+});
+$('ntMoverCerrar').addEventListener('click', cerrarMover);
+$('ntMover').addEventListener('click', (e) => { if (e.target === $('ntMover')) cerrarMover(); });
+$('ntMoverTodos').addEventListener('change', (e) => { moverChecks().forEach(x => { x.checked = e.target.checked; }); actualizarMover(); });
+$('ntMoverItems').addEventListener('change', actualizarMover);
+$('ntMoverDestino').addEventListener('change', actualizarMover);
+$('ntMoverOk').addEventListener('click', () => {
+  const c = cont(), s = lista(), destino = $('ntMoverDestino').value; if (!c || !s || !destino) return;
+  const ids = new Set(moverChecks().filter(x => x.checked).map(x => x.value));
+  const nombre = aTitulo(c.listas.find(x => x.id === destino)?.titulo || 'la otra lista');
+  mutar(c, (ls) => {
+    const de = ls.find(x => x.id === s.id), a = ls.find(x => x.id === destino);
+    if (!de || !a) return; // si alguna lista ya no existe, no se toca nada
+    const van = de.items.filter(i => ids.has(i.id));
+    if (!van.length) return;
+    de.items = de.items.filter(i => !ids.has(i.id));
+    a.items = [...van.map(i => (a.tipo === 'compra' ? { ...i, cantidad: i.cantidad || '' } : { ...i })), ...a.items];
+    tocar(de); tocar(a);
+  });
+  cerrarMover();
+  pintarListas(); pintarEditor(); pintarResumen();
+  toast(`${ids.size} ítem${ids.size === 1 ? '' : 's'} movido${ids.size === 1 ? '' : 's'} a ${nombre}.`);
+});
+
 $('btnCopiar').addEventListener('click', async () => {
   const s = lista(); if (!s) return;
   const pend = s.items.filter(i => !i.hecho && i.texto.trim());

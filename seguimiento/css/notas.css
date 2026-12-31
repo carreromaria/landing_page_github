@@ -83,3 +83,18 @@
 
 /* Eliminar lista: la misma X de los ítems */
 .nt-accion[data-eliminar] { color: #a33; font-size: 24px; line-height: 1; }
+
+/* Mover ítems entre listas */
+.nt-mover-btn{font-weight:600}
+.nt-mover{position:fixed;inset:0;z-index:260;background:rgba(20,18,19,.55);display:flex;align-items:flex-end;justify-content:center}
+.nt-mover[hidden]{display:none}
+.nt-mover-caja{background:var(--cream);border-radius:16px 16px 0 0;width:100%;max-width:620px;max-height:88dvh;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;padding:8px 16px calc(100px + env(safe-area-inset-bottom,0px))}
+.nt-mover-cab{display:flex;align-items:center;justify-content:space-between}
+.nt-mover-cab h3{margin:0;font-size:16px}
+.nt-mover-items{overflow-y:auto;min-height:80px;background:#fff;border-radius:10px;padding:0 10px;-webkit-overflow-scrolling:touch}
+.nt-mover-op{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(0,0,0,.07);font-size:15px;cursor:pointer}
+.nt-mover-op input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--gold)}
+.nt-mover-todos{border:none;padding:4px 10px;font-weight:600}
+.nt-mover-destino{font-size:12px;font-weight:600;text-transform:uppercase}
+.nt-mover select{font:16px 'Poppins',sans-serif;padding:11px;border:1px solid var(--gold);border-radius:8px;background:#fff;color:var(--ink)}
+.nt-mover .btn-primario:disabled{opacity:.45}

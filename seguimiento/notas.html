@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/variables.css">
 <link rel="stylesheet" href="css/dashboard.css?v=20261230z">
 <link rel="stylesheet" href="css/catalogo-servicios.css?v=4">
-<link rel="stylesheet" href="css/notas.css?v=20270101a">
+<link rel="stylesheet" href="css/notas.css?v=20270101b">
 <link rel="stylesheet" href="css/rutas-cliente.css?v=20261230p">
 <link rel="stylesheet" href="css/linence-ui.css?v=20261230p">
 </head>
@@ -106,6 +106,7 @@
         </form>
         <div class="nt-barra">
           <span id="ntContador" class="nt-contador"></span>
+          <button type="button" class="nt-link nt-mover-btn" id="btnMover" aria-haspopup="dialog">⋯ Mover ítems</button>
           <button type="button" class="nt-link" id="btnCopiar">Copiar pendientes</button>
           <button type="button" class="nt-link" id="btnCompartir">Compartir por WhatsApp</button>
           <button type="button" class="nt-link" id="btnDejar" style="display:none;">Dejar de compartir</button>
@@ -118,9 +119,23 @@
   </main>
 </div>
 
+<div class="nt-mover" id="ntMover" hidden>
+  <div class="nt-mover-caja" role="dialog" aria-modal="true" aria-labelledby="ntMoverTitulo">
+    <div class="nt-mover-cab">
+      <h3 id="ntMoverTitulo">Mover ítems</h3>
+      <button type="button" class="nt-modal-cerrar" id="ntMoverCerrar" aria-label="Cerrar">×</button>
+    </div>
+    <label class="nt-mover-op nt-mover-todos"><input type="checkbox" id="ntMoverTodos"> Seleccionar todos</label>
+    <div class="nt-mover-items" id="ntMoverItems"></div>
+    <label class="nt-mover-destino" for="ntMoverDestino">Mover a</label>
+    <select id="ntMoverDestino"></select>
+    <button type="button" class="btn-primario" id="ntMoverOk" disabled>Mover</button>
+  </div>
+</div>
+
 <div id="catToast"></div>
 
-<script type="module" src="js/notas.js?v=20270101a"></script>
+<script type="module" src="js/notas.js?v=20270101b"></script>
 <script type="module" src="js/campanita.js?v=20261216k"></script>
 </body>
 </html>
