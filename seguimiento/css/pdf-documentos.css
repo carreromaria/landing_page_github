@@ -582,3 +582,4 @@ body.imprimiendo-pdf-doc .pdf-pie-fila .pdf-tabla-totales { align-self: stretch;
 /* Al armar un PDF (impresión o generador del servidor, que usa estilos de pantalla)
    nunca va el espacio final para celulares: creaba una hoja en blanco. */
 body.imprimiendo-pdf-doc::after { content: none !important; display: none !important; }
+body.imprimiendo-pdf-doc > .dash-layout { display: none !important; }

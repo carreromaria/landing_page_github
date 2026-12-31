@@ -934,5 +934,6 @@ html, body{height:100%; background:var(--cream);}
    del navegador no tape los últimos botones. */
 @media screen and (max-width: 900px) {
   html, body { height: auto; min-height: 100%; }
-  body::after { content: ""; display: block; height: calc(160px + env(safe-area-inset-bottom, 0px)); }
+  /* El espacio va en el contenedor de la página (oculto al generar PDF), nunca en <body> */
+  .dash-layout { padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
 }
