@@ -46,11 +46,12 @@ function limpiarRut(valor) {
 
 /** Formatea un teléfono chileno mientras se escribe: siempre +56 9 XXXXXXXX. */
 function formatearTelefonoChile(valor) {
-  let digitos = (valor || '').replace(/\D/g, '');
-  if (digitos.startsWith('56')) digitos = digitos.slice(2);
-  if (digitos.startsWith('9')) digitos = digitos.slice(1);
-  digitos = digitos.slice(0, 8);
-  return digitos ? `+56 9 ${digitos}` : '';
+  const texto = String(valor || '').trim();
+  let digitos = texto.replace(/\D/g, '');
+  // Solo +56 es fijo: el 9 del celular lo escribe la persona (así no se pierde un número que empieza con 9)
+  if (texto.startsWith('+56') || (digitos.length > 9 && digitos.startsWith('56'))) digitos = digitos.slice(2);
+  digitos = digitos.slice(0, 9);
+  return digitos ? `+56 ${digitos[0]}${digitos.length > 1 ? ' ' + digitos.slice(1) : ''}` : '';
 }
 
 function activarFormatoTelefono(inputEl) {
@@ -592,7 +593,7 @@ formNuevo.addEventListener('submit', async (e) => {
   }
 
   if (!telefonoValido(telefono)) {
-    modalError.textContent = 'El teléfono debe tener el formato +56 9 XXXXXXXX (8 dígitos).';
+    modalError.textContent = 'El teléfono debe tener el formato +56 9 XXXXXXXX (9 dígitos después del +56, comenzando con 9).';
     modalError.classList.add('visible');
     return;
   }
@@ -1015,7 +1016,7 @@ document.getElementById('formEditarProyecto').addEventListener('submit', async (
 
   const telefono = document.getElementById('eTelefono').value.trim();
   if (!telefonoValido(telefono)) {
-    errorBox.textContent = 'El teléfono debe tener el formato +56 9 XXXXXXXX (8 dígitos).';
+    errorBox.textContent = 'El teléfono debe tener el formato +56 9 XXXXXXXX (9 dígitos después del +56, comenzando con 9).';
     errorBox.classList.add('visible');
     return;
   }
