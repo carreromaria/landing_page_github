@@ -538,7 +538,8 @@ function datosPorDefecto(proyecto, vigente) {
   return {
     // El proyecto se crea cuando el cliente acepta (lead "Ganado"): esa es la fecha del contrato.
     fechaContrato: fechaDeTimestamp(proyecto.creadoEn) || fechaDeTimestamp(vigente?.creadoEn),
-    plazoDias: 16,
+    // Los días hábiles de la cotización vigente; 16 solo si la cotización no los tiene
+    plazoDias: Number(vigente?.diasHabilesEntrega) > 0 ? Number(vigente.diasHabilesEntrega) : 16,
     // Garantía comercial en meses: la elige María (6, 12 o 18); parte en 6
     garantiaMeses: 6,
     // Fin del plazo de entrega comprometido en la cotización.
@@ -557,7 +558,9 @@ function datosDocumentosEfectivos(proyecto, vigente) {
   const defecto = datosPorDefecto(proyecto, vigente);
   const resultado = {};
   Object.keys(CAMPOS_DATOS).forEach(k => {
-    const valor = [guardado[k], legado[k], defecto[k]].find(v => !esVacio(v));
+    // El plazo de la cotización manda sobre el dato antiguo del proyecto; lo que se edite aquí, sobre ambos
+    const anterior = k === 'plazoDias' && Number(vigente?.diasHabilesEntrega) > 0 ? '' : legado[k];
+    const valor = [guardado[k], anterior, defecto[k]].find(v => !esVacio(v));
     resultado[k] = valor === undefined ? '' : valor;
   });
   return resultado;
