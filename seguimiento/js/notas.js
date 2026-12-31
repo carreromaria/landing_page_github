@@ -334,7 +334,7 @@ function pintarEditor() {
   $('ntItems').innerHTML = s.items.length
     ? s.items.map(i => `<div class="nt-item${i.hecho ? ' hecho' : ''}" data-id="${escapar(i.id)}">
         <button type="button" class="nt-check" data-a="marcar" aria-label="Marcar como listo"></button>
-        ${esCompra ? `<input type="text" class="i-cant" data-a="cant" maxlength="14" value="${escapar(i.cantidad || '')}" placeholder="Cant." aria-label="Cantidad">` : ''}
+        ${esCompra ? `<input type="text" class="i-cant" inputmode="decimal" data-a="cant" maxlength="14" value="${escapar(i.cantidad || '')}" placeholder="Cant." aria-label="Cantidad">` : ''}
         <textarea class="i-texto" data-a="texto" rows="1" aria-label="Ítem">${escapar(i.texto)}</textarea>
         <button type="button" class="nt-borrar" data-a="borrar" aria-label="Eliminar ítem">×</button>
       </div>`).join('')

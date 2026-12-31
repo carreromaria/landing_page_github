@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/variables.css">
 <link rel="stylesheet" href="css/dashboard.css?v=20261230z">
 <link rel="stylesheet" href="css/catalogo-servicios.css?v=4">
-<link rel="stylesheet" href="css/notas.css?v=20270101b">
+<link rel="stylesheet" href="css/notas.css?v=20270101c">
 <link rel="stylesheet" href="css/rutas-cliente.css?v=20261230p">
 <link rel="stylesheet" href="css/linence-ui.css?v=20261230p">
 </head>
@@ -100,7 +100,7 @@
         <button type="button" class="btn-primario nt-todas" id="btnTodo">Compartir compras y notas por WhatsApp</button>
       <div id="ntEditor" style="display:none;">
         <form class="nt-agregar" id="ntAgregar" autocomplete="off">
-          <input type="text" id="ntCant" class="nt-cant" maxlength="14" placeholder="Cant.">
+          <input type="text" id="ntCant" class="nt-cant" inputmode="decimal" maxlength="14" placeholder="Cant.">
           <input type="text" id="ntTexto" class="nt-texto" maxlength="160" placeholder="+ Agregar ítem…" enterkeyhint="done">
           <button type="submit" class="btn-primario">Agregar</button>
         </form>
@@ -135,7 +135,8 @@
 
 <div id="catToast"></div>
 
-<script type="module" src="js/notas.js?v=20270101b"></script>
+<script type="module" src="js/notas.js?v=20270101c"></script>
 <script type="module" src="js/campanita.js?v=20261216k"></script>
+<script type="module" src="js/solo-numeros.js?v=1"></script>
 </body>
 </html>

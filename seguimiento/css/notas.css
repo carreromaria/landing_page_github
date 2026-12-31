@@ -98,3 +98,8 @@
 .nt-mover-destino{font-size:12px;font-weight:600;text-transform:uppercase}
 .nt-mover select{font:16px 'Poppins',sans-serif;padding:11px;border:1px solid var(--gold);border-radius:8px;background:#fff;color:var(--ink)}
 .nt-mover .btn-primario:disabled{opacity:.45}
+
+/* iPhone agranda la pantalla al tocar un campo con letra menor a 16px */
+@media (max-width: 900px) {
+  .nt-modal input, .nt-modal textarea, #ntBuscar { font-size: 16px; }
+}

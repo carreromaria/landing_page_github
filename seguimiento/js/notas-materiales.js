@@ -156,7 +156,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
 
   function htmlItem(item, esCompra) {
     const cantidad = esCompra
-      ? `<input type="text" class="nm-cant" data-campo="cantidad" maxlength="14"
+      ? `<input type="text" class="nm-cant" inputmode="decimal" data-campo="cantidad" maxlength="14"
                 value="${escapeHtml(item.cantidad || '')}" placeholder="Cant." aria-label="Cantidad" autocomplete="off">`
       : '';
     return `
@@ -178,7 +178,7 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   function htmlNota(nota, indice = 0, total = 1) {
     const esCompra = nota.tipo === 'compra';
     const cantidadNueva = esCompra
-      ? `<input type="text" class="nm-cant nm-nueva-cant" data-campo="nueva-cant" maxlength="14"
+      ? `<input type="text" class="nm-cant nm-nueva-cant" inputmode="decimal" data-campo="nueva-cant" maxlength="14"
                 placeholder="Cant." aria-label="Cantidad del ítem nuevo" autocomplete="off">`
       : '';
     const placeholderTitulo = esCompra
