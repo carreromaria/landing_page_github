@@ -25,7 +25,7 @@ import { calcularPorcentaje } from './etapas.js';
 import { activarNombreFijo } from './nombre-fijo.js?v=1';
 import { REGIONES_COMUNAS, comunasDeRegion } from './regiones-comunas.js';
 import { mejorarSelect } from './components/dropdown-linence.js';
-import { crearNotasMateriales } from './notas-materiales.js?v=16';
+import { crearNotasMateriales } from './notas-materiales.js?v=17';
 import { poblarSelectTipoProyecto } from './tipos-proyecto.js';
 import { TIPOS_ACTIVIDAD, estaAbierto, hoyStr, formatoFechaCorta } from './agenda-motor.js';
 
@@ -658,12 +658,10 @@ function aplicarPlegadoDatos(plegado) {
   btnPlegarDatos.setAttribute('aria-expanded', String(!plegado));
 }
 
-try { aplicarPlegadoDatos(localStorage.getItem('crm.datosPlegados') === '1'); } catch (_) { /* sin almacenamiento */ }
 
 btnPlegarDatos.addEventListener('click', () => {
   const plegado = !tarjetaDetalle.classList.contains('colapsada');
   aplicarPlegadoDatos(plegado);
-  try { localStorage.setItem('crm.datosPlegados', plegado ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
 });
 
 // ---------- Notas y materiales (solo leads Ganados) ----------
@@ -683,11 +681,17 @@ const notasMateriales = crearNotasMateriales({
 
 // ---------- Vista de detalle ----------
 
-function abrirDetalleLead(id) {
+function abrirDetalleLead(id, { refresco = false } = {}) {
   const lead = leadsActuales.find(l => l.id === id);
   if (!lead) return;
 
   leadSeleccionadoId = id;
+
+  // En el teléfono la ficha abre con "Datos del cliente" y "Notas y materiales" cerrados
+  if (!refresco) {
+    aplicarPlegadoDatos(true);
+    notasMateriales.plegar();
+  }
 
   document.getElementById('detalleEtapaBadge').textContent = lead.etapa;
   const codigoLeadEl = document.getElementById('detalleCodigoLead');
@@ -1226,7 +1230,7 @@ formEditarLead.addEventListener('submit', async (e) => {
     }
 
     modalEditarLead.classList.remove('visible');
-    abrirDetalleLead(leadSeleccionadoId);
+    abrirDetalleLead(leadSeleccionadoId, { refresco: true }); // tras editar, no volver a cerrar
     mostrarToast(sincronizado
       ? `Datos actualizados. Proyecto ${leadActual.proyectoVinculado} sincronizado.`
       : 'Datos actualizados.');

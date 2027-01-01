@@ -91,9 +91,8 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   let tipoEtiqueta = '';
   let nombreCliente = '';
   let cancelarEscucha = null;
-  // Plegado de toda la sección (solo se aplica en teléfono por CSS); se recuerda entre clientes
-  let plegado = false;
-  try { plegado = localStorage.getItem('crm.notasMaterialesPlegado') === '1'; } catch (_) { /* sin almacenamiento */ }
+  // Plegado de toda la sección (solo se aplica en teléfono por CSS): cada ficha abre con ella cerrada
+  let plegado = true;
   let tokenTodas = null; // enlace único con TODAS las compras del cliente
   let tokenTodo = null;  // enlace único con las compras Y las notas
   let listas = [];
@@ -688,7 +687,6 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
     if (accion === 'plegar-nm') {
       e.preventDefault();
       plegado = !plegado;
-      try { localStorage.setItem('crm.notasMaterialesPlegado', plegado ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
       contenedor.classList.toggle('nm-colapsado', plegado);
       boton.setAttribute('aria-expanded', String(!plegado));
       const rotulo = boton.querySelector('span');
@@ -911,6 +909,8 @@ export function crearNotasMateriales({ contenedor, guardar, avisar, obtenerPrede
   // ---------- API pública ----------
 
   return {
+    /** Al abrir una ficha la sección parte cerrada (en teléfono). Llamar antes de mostrar(). */
+    plegar() { plegado = true; },
     /** Muestra la sección solo si el lead está Ganado. */
     mostrar(lead) {
       guardarAhora(); // por si había cambios pendientes del lead anterior
