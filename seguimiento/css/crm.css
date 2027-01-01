@@ -1207,3 +1207,9 @@ html, body{
 
 /* Eliminar lista de materiales: la misma X de los ítems */
 .nm-nota-borrar { color: #a33; font-size: 22px; line-height: 1; text-decoration: none; }
+
+/* En proceso: amarillo oscuro, con el mismo tono bajo que el verde y el rojo */
+.crm-card.es-ganado.es-en-proceso{background:#2b2410; border-color:rgba(190,155,55,0.32);}
+.crm-card.es-ganado.es-en-proceso:hover,
+.crm-card.es-ganado.es-en-proceso:focus-visible{border-color:rgba(190,155,55,0.65);}
+.crm-card.es-ganado.es-en-proceso.es-fijada{border-color:var(--gold-line);}

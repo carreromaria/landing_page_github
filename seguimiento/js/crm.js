@@ -588,7 +588,7 @@ function renderKanban() {
 function tarjetaHtml(lead) {
   const dias = diasSinContacto(lead);
   const esCierre = lead.etapa === 'Ganado' || lead.etapa === 'Perdido';
-  const claseCierre = lead.etapa === 'Ganado' ? 'es-ganado' : lead.etapa === 'Perdido' ? 'es-perdido' : '';
+  const claseCierre = lead.etapa === 'Ganado' ? (esTerminado(lead) ? 'es-ganado' : 'es-ganado es-en-proceso') : lead.etapa === 'Perdido' ? 'es-perdido' : '';
   const alertaClase = (!esCierre && dias !== null && dias >= DIAS_ALERTA_SIN_CONTACTO) ? 'alerta' : '';
 
   let tiempoTexto = '—';
