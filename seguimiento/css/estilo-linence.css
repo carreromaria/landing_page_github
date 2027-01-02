@@ -12,9 +12,9 @@
   }
   html body:not(.imprimiendo-pdf-doc){font-family:'Poppins',sans-serif;}
   /* Títulos */
-  html body:not(.imprimiendo-pdf-doc) .dash-main h1,
+  html body:not(.imprimiendo-pdf-doc) .dash-main h1:not(.hoja-documento *):not(.pdf-doc *),
   html body:not(.imprimiendo-pdf-doc) #detalleNombre{font-family:var(--fuente-titulo); font-size:var(--f-titulo); font-weight:700; letter-spacing:.02em;}
-  html body:not(.imprimiendo-pdf-doc) .dash-main h2{font-size:var(--f-sub);}
+  html body:not(.imprimiendo-pdf-doc) .dash-main h2:not(.hoja-documento *):not(.pdf-doc *){font-size:var(--f-sub);}
   html body:not(.imprimiendo-pdf-doc) .crm-bitacora-titulo{font-size:var(--f-etiqueta); letter-spacing:.08em;}
   /* Botones: principal dorado, secundario con borde, eliminar en rojo */
   html body:not(.imprimiendo-pdf-doc) .btn-dorado,
