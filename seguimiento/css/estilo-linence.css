@@ -1,0 +1,36 @@
+/* Estilo unificado Linence (brandboard). Solo pantalla: la impresión y los PDF no cambian.
+   Etapa 1: CRM y ficha del cliente. */
+@media screen {
+  :root{
+    --f-etiqueta:12px; --f-texto:14px; --f-campo:16px; --f-sub:20px; --f-titulo:26px;
+    --e1:8px; --e2:12px; --e3:16px; --e4:24px;
+    --r-control:8px; --r-tarjeta:12px; --alto-control:44px;
+    --fuente-titulo:'Champagne & Limousines','Poppins',sans-serif;
+  }
+  html body{font-family:'Poppins',sans-serif;}
+  /* Títulos */
+  html body .dash-main h1,
+  html body #detalleNombre{font-family:var(--fuente-titulo); font-size:var(--f-titulo); font-weight:700; letter-spacing:.02em;}
+  html body .dash-main h2{font-size:var(--f-sub);}
+  html body .crm-bitacora-titulo{font-size:var(--f-etiqueta); letter-spacing:.08em;}
+  /* Botones: principal dorado, secundario con borde, eliminar en rojo */
+  html body .btn-primario,
+  html body .btn-secundario,
+  html body .btn-peligro{min-height:var(--alto-control); padding:var(--e1) var(--e3); border-radius:var(--r-control);
+    font-family:'Poppins',sans-serif; font-size:var(--f-texto); font-weight:600; letter-spacing:0;}
+  html body .btn-primario{background:var(--gold); border:1px solid var(--gold); color:var(--ink);}
+  html body .btn-secundario{background:transparent; border:1px solid var(--sand); color:var(--ink);}
+  html body .btn-peligro{background:#a33a2a; border:1px solid #a33a2a; color:#fff;}
+  /* Campos */
+  html body .campo label{font-size:var(--f-etiqueta);}
+  html body .campo input:not([type=checkbox]):not([type=radio]),
+  html body .campo select,
+  html body .campo textarea{min-height:var(--alto-control); padding:var(--e1) var(--e2); border-radius:var(--r-control); font-size:var(--f-campo);}
+  /* Tarjetas */
+  html body .crm-card,
+  html body .crm-detalle-card{border-radius:var(--r-tarjeta);}
+  html body .crm-card{padding:var(--e3);}
+  html body .crm-detalle-dato{border-radius:var(--r-control); padding:var(--e2) var(--e3);}
+  html body .crm-card-nombre{font-size:var(--f-texto);}
+  html body .crm-card-codigo{font-size:var(--f-etiqueta);}
+}
