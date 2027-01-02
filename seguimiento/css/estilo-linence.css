@@ -1,7 +1,11 @@
-/* Estilo unificado Linence (brandboard). Solo pantalla: la impresión y los PDF no cambian.
-   Etapa 1: CRM y ficha del cliente. */
+/* COMPONENTE DE ESTILO LINENCE (brandboard): única fuente de botones, letra, espacios, campos y tarjetas.
+   Todo módulo nuevo parte de plantilla-modulo.html, que ya lo incluye. Ver ESTILO-LINENCE.md.
+   Solo pantalla: la impresión y los PDF no cambian. */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+@import url('https://fonts.cdnfonts.com/css/champagne-limousines');
 @media screen {
   :root{
+    --ln-negro:#141213; --ln-dorado:#d6a52c; --ln-arena:#d3bb8c; --ln-crema:#faf7f2;
     --f-etiqueta:12px; --f-texto:14px; --f-campo:16px; --f-sub:20px; --f-titulo:26px;
     --e1:8px; --e2:12px; --e3:16px; --e4:24px;
     --r-control:8px; --r-tarjeta:12px; --alto-control:44px;
@@ -33,4 +37,9 @@
   html body .crm-detalle-dato{border-radius:var(--r-control); padding:var(--e2) var(--e3);}
   html body .crm-card-nombre{font-size:var(--f-texto);}
   html body .crm-card-codigo{font-size:var(--f-etiqueta);}
+
+  /* Piezas reutilizables para módulos nuevos */
+  .ln-pagina{display:flex; flex-direction:column; gap:var(--e3); padding:var(--e3);}
+  .ln-tarjeta{background:#fff; border:1px solid var(--ln-arena); border-radius:var(--r-tarjeta); padding:var(--e3); display:flex; flex-direction:column; gap:var(--e2);}
+  .ln-acciones{display:flex; flex-wrap:wrap; gap:var(--e1);}
 }
